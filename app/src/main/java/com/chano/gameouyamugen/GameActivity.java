@@ -74,7 +74,7 @@ public class GameActivity extends Activity {
     float x1=250,y1=370,x2=1030,y2=370;
     float h1=100,h2=100,score1=0,score2=0;
     float coinX=640,coinY=350,attack1=0,attack2=0,elapsed=0;
-    boolean pause=false,finished=false,running=true;
+    boolean pause=false,finished=false,running=true,remoteStartWasDown=false;
     long last=System.nanoTime();
     GameView(Context c,String m,boolean t,int p1,int p2,int q,boolean silent,LocalPadServer server){
       super(c);module=m==null?"ouya":m;two=t;assigned1=p1;assigned2=p2;quality=Math.max(0,Math.min(2,q));muted=silent;localPad=server;
@@ -153,9 +153,21 @@ public class GameActivity extends Activity {
       if(player==1)return (down(1,KeyEvent.KEYCODE_S,KeyEvent.KEYCODE_DPAD_DOWN)?1:0)-(down(1,KeyEvent.KEYCODE_W,KeyEvent.KEYCODE_DPAD_UP)?1:0);
       return (down(2,KeyEvent.KEYCODE_NUMPAD_2,KeyEvent.KEYCODE_DPAD_DOWN)?1:0)-(down(2,KeyEvent.KEYCODE_NUMPAD_8,KeyEvent.KEYCODE_DPAD_UP)?1:0);
     }
-    boolean quick(int player){return (player==1?down(1,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_J):down(2,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_NUMPAD_1))||(localPad!=null&&localPad.isPressed(player,"a"));}
-    boolean strong(int player){return (player==1?down(1,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_K):down(2,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_NUMPAD_3))||(localPad!=null&&localPad.isPressed(player,"x"));}
-    boolean guard(int player){return (player==1?down(1,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_BUTTON_L1):down(2,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_NUMPAD_5))||(localPad!=null&&localPad.isPressed(player,"b"));}
+    boolean quick(int player){
+      boolean physical=player==1?down(1,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_J):down(2,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_NUMPAD_1);
+      if(localPad==null)return physical;
+      return physical||(module.equals("mugen")?localPad.isPressed(player,"square"):localPad.isPressed(player,"a"));
+    }
+    boolean strong(int player){
+      boolean physical=player==1?down(1,KeyEvent.KEYCODE_BUTTON_Y,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_K):down(2,KeyEvent.KEYCODE_BUTTON_Y,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_NUMPAD_3);
+      if(localPad==null)return physical;
+      return physical||(module.equals("mugen")?localPad.isPressed(player,"triangle"):localPad.isPressed(player,"x"));
+    }
+    boolean guard(int player){
+      boolean physical=player==1?down(1,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_BUTTON_L1):down(2,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_NUMPAD_5);
+      if(localPad==null)return physical;
+      return physical||(module.equals("mugen")?localPad.isPressed(player,"circle"):localPad.isPressed(player,"b"));
+    }
     void reset(){x1=250;y1=370;x2=1030;y2=370;h1=h2=100;score1=score2=0;attack1=attack2=0;elapsed=0;finished=false;pause=false;coinX=640;coinY=350;last=System.nanoTime();}
     float clamp(float v,float lo,float hi){return Math.max(lo,Math.min(hi,v));}
     @Override protected void onDraw(Canvas c){
@@ -167,6 +179,10 @@ public class GameActivity extends Activity {
     }
     void update(float dt){
       elapsed+=dt;attack1=Math.max(0,attack1-dt);attack2=Math.max(0,attack2-dt);
+      boolean remoteStart=localPad!=null&&localPad.isPressed(1,"start");
+      if(remoteStart&&!remoteStartWasDown)pause=!pause;
+      remoteStartWasDown=remoteStart;
+      if(pause)return;
       if(module.equals("mugen"))updateFight(dt);else updateArcade(dt);
     }
     void updateFight(float dt){
