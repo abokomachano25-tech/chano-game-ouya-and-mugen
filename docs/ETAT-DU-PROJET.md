@@ -1,22 +1,31 @@
 # État du projet CHANO — 7 décembre 2026
 
-## Ajouts de ce jalon
-- Écran d'accueil Android TV en français.
-- Deux entrées séparées : CHANO OUYA et CHANO MUGEN.
-- Premier prototype arcade natif « Arène Néon ».
-- Premier prototype de combat natif « CHANO Combat ».
-- Modes solo contre une IA simple et deux joueurs.
-- Première lecture des touches de manettes USB/Bluetooth et des axes analogiques.
-- Réglages graphiques et audio stockés séparément par module.
+## Réalisé
+- Application Android TV en français avec deux modules séparés.
+- Prototype arcade CHANO OUYA : arène, IA simple, bonus à collecter et mode deux joueurs.
+- Prototype de combat CHANO MUGEN : combattants, coups rapides/puissants, défense, IA simple et mode deux joueurs.
+- Détection des manettes USB/Bluetooth et attribution manuelle P1/P2 par module.
+- Réglages de qualité graphique et son appliqués aux prototypes.
+- Statistiques locales : parties de combat terminées, victoires et meilleur score arcade.
+- Serveur HTTP local sur le téléviseur, page de manette tactile accessible dans Safari sur iPhone via le même réseau Wi-Fi.
+- La page Safari permet de sélectionner Joueur 1 ou Joueur 2, avec commandes directionnelles et boutons d'action.
 
-## Limites actuelles
-Ces prototypes sont des jeux CHANO originaux. Ils ne sont pas des émulateurs complets de la console OUYA ni le moteur MUGEN officiel. L'import et l'exécution d'APK OUYA, de ROM, de BIOS ou de collections MUGEN externes ne sont pas implémentés. Les paramètres graphiques/audio sont encore préliminaires. La manette virtuelle iPhone, les sauvegardes de partie et les bibliothèques importables restent à développer.
+## Utiliser la manette iPhone
+1. Connecter l'iPhone et le téléviseur au même réseau Wi-Fi ou au même point d'accès.
+2. Lancer une partie dans CHANO OUYA ou CHANO MUGEN.
+3. Lire l'adresse locale affichée par le téléviseur.
+4. Saisir cette adresse dans Safari sur l'iPhone.
+5. Choisir Joueur 1 ou Joueur 2 et utiliser les commandes tactiles.
+6. Pour deux joueurs avec deux téléphones, sélectionner un joueur différent sur chaque téléphone.
 
-## Vérifications nécessaires
-- Attendre la compilation GitHub Actions.
-- Installer l'APK sur une Android TV réelle.
-- Tester séparément puis simultanément deux manettes USB et Bluetooth.
-- Corriger les différences de mappage entre les fabricants.
-- Vérifier le comportement avec télécommande TV et navigation au focus.
+Le serveur écoute sur le port local 8765 pendant la partie. Il est destiné à un réseau local de confiance ; ne pas exposer ce port à Internet ni configurer de redirection de port sur le routeur.
 
-Ne pas annoncer une compatibilité complète avant ces essais.
+## Limites et étapes restantes
+- Les jeux intégrés sont des prototypes CHANO originaux, pas des émulateurs complets de la console OUYA ni le moteur officiel MUGEN.
+- L'import et l'exécution de jeux OUYA externes et de collections MUGEN ne sont pas implémentés.
+- Les tests réels de Safari, des manettes USB/Bluetooth et du mode deux joueurs restent à effectuer sur les appareils cibles.
+- La stabilité du serveur local doit être vérifiée sur plusieurs modèles Android TV et points d'accès.
+- Les sauvegardes concernent actuellement les statistiques, pas des états de jeu complets.
+- Les bibliothèques importables, les profils avancés et les sauvegardes de progression restent à développer.
+
+Ne pas annoncer une compatibilité complète avant les essais sur les appareils réels.
