@@ -25,6 +25,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.io.File;
+import java.io.InputStream;
+import java.io.FileOutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public class MainActivity extends Activity {
   LinearLayout root;
@@ -149,7 +154,7 @@ public class MainActivity extends Activity {
       ClipData clips=data.getClipData();
       if(clips!=null){
         for(int n=0;n<clips.getItemCount();n++){Uri u=clips.getItemAt(n).getUri();keepReadPermission(u);addImportedFile(u);}
-      }else if(data.getData()!=null){Uri u=data.getData();keepReadPermission(u);addGame(u.toString(),displayFileName(u));}
+      }else if(data.getData()!=null){Uri u=data.getData();keepReadPermission(u);addImportedFile(u);}
       library();
     }else if(resultCode==RESULT_OK&&data!=null&&requestCode==PICK_GAME_FOLDER&&data.getData()!=null){
       Uri tree=data.getData();try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}
@@ -173,6 +178,46 @@ public class MainActivity extends Activity {
     JSONArray a=libraryData();JSONObject o=new JSONObject();
     try{o.put("id",java.util.UUID.randomUUID().toString());o.put("title","Dossier MUGEN");o.put("kind","Dossier de contenu MUGEN");o.put("uri",tree.toString());o.put("fileName","Dossier sélectionné");a.put(o);saveLibrary(a);}catch(Exception ignored){}
   }
+
+  void extractZip(Uri source,String displayName,String itemId){
+    new Thread(()->{
+      File destination=new File(getFilesDir(),"imports/"+module+"/"+safeName(displayName));
+      boolean ok=false;String message="";
+      try{
+        if(destination.exists())deleteTree(destination);
+        if(!destination.mkdirs()&&!destination.isDirectory())throw new java.io.IOException("Impossible de créer le dossier.");
+        long total=0;int entries=0;byte[] buffer=new byte[16384];
+        InputStream raw=getContentResolver().openInputStream(source);
+        if(raw==null)throw new java.io.IOException("Fichier source inaccessible.");
+        try(ZipInputStream zip=new ZipInputStream(raw)){
+          ZipEntry entry;
+          while((entry=zip.getNextEntry())!=null){
+            if(++entries>10000)throw new java.io.IOException("Limite de 10 000 éléments atteinte.");
+            File out=new File(destination,entry.getName());
+            String rootPath=destination.getCanonicalPath()+File.separator;
+            if(!out.getCanonicalPath().startsWith(rootPath))throw new java.io.IOException("Chemin interdit détecté.");
+            if(entry.isDirectory())out.mkdirs();
+            else{
+              File parent=out.getParentFile();if(parent!=null&&!parent.isDirectory()&&!parent.mkdirs())throw new java.io.IOException("Création de dossier impossible.");
+              try(FileOutputStream stream=new FileOutputStream(out)){
+                int n;while((n=zip.read(buffer))!=-1){total+=n;if(total>536870912L)throw new java.io.IOException("Limite de 512 Mo décompressés atteinte.");stream.write(buffer,0,n);}
+              }
+            }
+            zip.closeEntry();
+          }
+        }
+        ok=true;message="Extraction terminée : "+entries+" élément(s), "+(total/(1024*1024))+" Mo.";
+      }catch(Exception e){message="Extraction interrompue : "+(e.getMessage()==null?"erreur de lecture":e.getMessage());}
+      final boolean success=ok;final String result=message;final String path=destination.getAbsolutePath();
+      runOnUiThread(()->{
+        if(success){JSONArray data=libraryData();for(int i=0;i<data.length();i++){JSONObject item=data.optJSONObject(i);if(item!=null&&itemId.equals(item.optString("id"))){try{item.put("extractedPath",path);item.put("kind","Archive ZIP extraite");}catch(Exception ignored){}break;}}saveLibrary(data);}
+        new AlertDialog.Builder(this).setTitle("Importation ZIP").setMessage(result).setPositiveButton("OK",(d,w)->library()).show();
+      });
+    }).start();
+  }
+  String safeName(String name){String clean=(name==null?"archive":name).replaceAll("[^a-zA-Z0-9._-]","_");return clean.length()>70?clean.substring(0,70):clean;}
+  void deleteTree(File file){if(file.isDirectory()){File[] children=file.listFiles();if(children!=null)for(File child:children)deleteTree(child);}file.delete();}
+
   void searchLibrary(){
     EditText q=new EditText(this);q.setSingleLine(true);q.setHint("Nom, format ou catégorie");
     new AlertDialog.Builder(this).setTitle("Rechercher un jeu").setView(q).setNegativeButton("Annuler",null).setPositiveButton("Rechercher",(d,w)->{
@@ -211,6 +256,7 @@ public class MainActivity extends Activity {
       .setNeutralButton("Supprimer",(d,w)->{JSONArray n=new JSONArray();for(int i=0;i<a.length();i++)if(i!=selected)n.put(a.opt(i));saveLibrary(n);library();});
     if(!uri.isEmpty()){
       String lower=item.optString("fileName","").toLowerCase();
+      if(lower.endsWith(".zip"))b.setNeutralButton("Extraire ZIP",(d,w)->extractZip(Uri.parse(uri),item.optString("fileName","archive.zip"),id));
       if(lower.endsWith(".apk"))b.setNegativeButton("Installer l'APK",(d,w)->{
         try{Intent install=new Intent(Intent.ACTION_VIEW);install.setDataAndType(Uri.parse(uri),"application/vnd.android.package-archive");install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(install);}
         catch(Exception e){new AlertDialog.Builder(this).setMessage("Impossible d'ouvrir l'installateur Android. Vérifiez la compatibilité du fichier et les autorisations d'installation de cette application.").setPositiveButton("OK",null).show();}
