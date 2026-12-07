@@ -25,13 +25,16 @@ public final class LocalPadServer {
     ".players .sel{background:#f08a28;color:#111}.pad{display:flex;justify-content:space-around;align-items:center;gap:12px;padding:12px;max-width:620px;margin:auto}" +
     ".cross{display:grid;grid-template-columns:64px 64px 64px;grid-template-rows:64px 64px 64px;gap:5px}.btn{border:0;border-radius:16px;background:#26395f;color:white;font-size:22px;font-weight:bold;box-shadow:0 4px 0 #111a30}" +
     ".cross [data-b=up]{grid-area:1/2}.cross [data-b=left]{grid-area:2/1}.cross [data-b=right]{grid-area:2/3}.cross [data-b=down]{grid-area:3/2}" +
-    ".actions{display:grid;grid-template-columns:72px 72px;grid-template-rows:72px 72px;gap:12px}.actions .btn{border-radius:50%;background:#b84b58}.actions [data-b=x],.actions [data-b=y]{background:#397db4}" +
+    ".actions{display:grid;grid-template-columns:68px 68px;grid-template-rows:68px 68px;gap:10px}.actions .btn{border-radius:50%;background:#b84b58}.actions [data-b=triangle],.actions [data-b=square]{background:#397db4}" +
+    ".shoulders{display:flex;justify-content:space-around;gap:8px;max-width:620px;margin:8px auto}.shoulders .btn{padding:13px 18px;font-size:15px}.system{display:flex;justify-content:center;gap:12px;margin:8px}.system .btn{padding:12px 22px;font-size:14px}" +
     ".btn.on{background:#f4a340;color:#111;transform:translateY(3px)}footer{padding:10px;color:#93a5c8;font-size:12px}" +
     "</style></head><body><header><h1>CHANO GAMEPAD</h1><p>Manette virtuelle • Connexion locale au téléviseur</p></header>" +
     "<div class='players'><button id='p1' class='sel'>JOUEUR 1</button><button id='p2'>JOUEUR 2</button></div>" +
     "<main class='pad'><div class='cross'><button class='btn' data-b='up'>▲</button><button class='btn' data-b='left'>◀</button><button class='btn' data-b='right'>▶</button><button class='btn' data-b='down'>▼</button></div>" +
-    "<div class='actions'><button class='btn' data-b='y'>Y</button><button class='btn' data-b='x'>X</button><button class='btn' data-b='b'>B</button><button class='btn' data-b='a'>A</button></div></main>" +
-    "<footer>Gardez cette page ouverte pendant la partie. Deux téléphones peuvent choisir chacun leur joueur.</footer>" +
+    "<div class='actions'><button class='btn' data-b='triangle'>△</button><button class='btn' data-b='circle'>○</button><button class='btn' data-b='square'>□</button><button class='btn' data-b='cross'>×</button></div></main>" +
+    "<div class='shoulders'><button class='btn' data-b='l1'>L1</button><button class='btn' data-b='l2'>L2</button><button class='btn' data-b='r2'>R2</button><button class='btn' data-b='r1'>R1</button></div>" +
+    "<div class='system'><button class='btn' data-b='select'>SELECT</button><button class='btn' data-b='start'>START</button></div>" +
+    "<footer>Commandes PlayStation pour CHANO MUGEN. Carré : coup rapide • Triangle : coup puissant • Rond : défense • Croix : action. Gardez Safari ouvert.</footer>" +
     "<script>let player=1;function send(b,v){fetch('/input?p='+player+'&b='+b+'&v='+v,{cache:'no-store'}).catch(()=>{})}" +
     "function release(){document.querySelectorAll('.btn').forEach(e=>{if(e.classList.contains('on')){send(e.dataset.b,0);e.classList.remove('on')}})}" +
     "document.getElementById('p1').onclick=()=>choose(1);document.getElementById('p2').onclick=()=>choose(2);" +
