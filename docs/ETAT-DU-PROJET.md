@@ -1,6 +1,7 @@
 # État du projet CHANO — 7 décembre 2026
 
 ## Réalisé
+- Écran de diagnostic de compatibilité : modèle de l'appareil, version Android/API, architectures CPU, présence des fonctions Android TV/manette, mémoire disponible, stockage libre et version CHANO.
 - Bibliothèque locale séparée pour CHANO OUYA et CHANO MUGEN : ajout de fiches, import via le sélecteur Android, catégories, ouverture du fichier avec une application compatible et suppression des entrées.
 - Aide intégrée sur les familles de formats : APK et données Android/OUYA ; archives ZIP/7Z/RAR et dossiers de contenu MUGEN ; autres fichiers peuvent être référencés, selon les limites du moteur.
 - Les références de fichiers sont conservées dans les préférences propres à chaque module.
@@ -37,6 +38,7 @@ Le serveur écoute sur le port local 8765 pendant la partie. Il est destiné à 
 - La bibliothèque sait enregistrer les fichiers sélectionnés, mais elle ne lance pas encore directement les jeux importés. L'exécution OUYA/MUGEN nécessite l'intégration d'un moteur compatible.
 - Les fichiers importés doivent provenir de sources légales ; aucun jeu commercial ni BIOS n'est fourni.
 - Les tests réels de Safari, des manettes USB/Bluetooth et du mode deux joueurs restent à effectuer sur les appareils cibles.
+- Le diagnostic matériel ne vérifie pas encore la prise en charge graphique OpenGL/Vulkan ; cette vérification sera nécessaire avant d'intégrer un moteur natif.
 - La stabilité du serveur local doit être vérifiée sur plusieurs modèles Android TV et points d'accès.
 - Les sauvegardes concernent actuellement les statistiques, pas des états de jeu complets.
 - Les bibliothèques importables, les profils avancés et les sauvegardes de progression restent à développer.
