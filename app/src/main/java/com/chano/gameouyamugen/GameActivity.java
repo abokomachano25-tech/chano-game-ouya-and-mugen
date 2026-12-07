@@ -173,7 +173,7 @@ public class GameActivity extends Activity {
     @Override protected void onDraw(Canvas c){
       super.onDraw(c);c.save();c.scale(getWidth()/1280f,getHeight()/720f);
       long now=System.nanoTime();float dt=Math.min(.04f,(now-last)/1_000_000_000f);last=now;
-      if(!pause&&!finished)update(dt);
+      if(!finished)update(dt);
       background(c);if(module.equals("mugen"))drawFight(c);else drawArcade(c);hud(c);
       c.restore();if(running)postInvalidateDelayed(quality==0?33:(quality==1?20:16));
     }
