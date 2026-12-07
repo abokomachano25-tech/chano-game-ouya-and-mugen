@@ -190,7 +190,14 @@ public class MainActivity extends Activity {
     String info="Catégorie : "+item.optString("kind")+"\nFichier : "+(item.optString("fileName").isEmpty()?"Aucun":"Associé")+"\n\nLe jeu est enregistré dans la bibliothèque. Le lancement direct attend l'intégration d'un moteur compatible.";
     AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(item.optString("title")).setMessage(info).setPositiveButton("OK",null)
       .setNeutralButton("Supprimer",(d,w)->{JSONArray n=new JSONArray();for(int i=0;i<a.length();i++)if(i!=selected)n.put(a.opt(i));saveLibrary(n);library();});
-    if(!uri.isEmpty())b.setNegativeButton("Ouvrir le fichier",(d,w)->{try{Intent v=new Intent(Intent.ACTION_VIEW,Uri.parse(uri));v.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(v);}catch(Exception e){new AlertDialog.Builder(this).setMessage("Aucune application ne peut ouvrir ce fichier.").setPositiveButton("OK",null).show();}});
+    if(!uri.isEmpty()){
+      String lower=item.optString("fileName","").toLowerCase();
+      if(lower.endsWith(".apk"))b.setNegativeButton("Installer l'APK",(d,w)->{
+        try{Intent install=new Intent(Intent.ACTION_VIEW);install.setDataAndType(Uri.parse(uri),"application/vnd.android.package-archive");install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(install);}
+        catch(Exception e){new AlertDialog.Builder(this).setMessage("Impossible d'ouvrir l'installateur Android. Vérifiez la compatibilité du fichier et les autorisations d'installation de cette application.").setPositiveButton("OK",null).show();}
+      });
+      else b.setNegativeButton("Ouvrir le fichier",(d,w)->{try{Intent v=new Intent(Intent.ACTION_VIEW,Uri.parse(uri));v.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(v);}catch(Exception e){new AlertDialog.Builder(this).setMessage("Aucune application ne peut ouvrir ce fichier.").setPositiveButton("OK",null).show();}});
+    }
     b.show();
   }
 }
