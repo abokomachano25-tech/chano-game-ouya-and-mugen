@@ -30,7 +30,7 @@ public class GameActivity extends Activity {
     super.onCreate(b);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);
-    padServer=new LocalPadServer();padServer.start();
+    padServer=new LocalPadServer(getIntent().getStringExtra("module"));padServer.start();
     game=new GameView(this,getIntent().getStringExtra("module"),getIntent().getBooleanExtra("twoPlayers",false),getIntent().getIntExtra("pad1",-1),getIntent().getIntExtra("pad2",-1),getIntent().getIntExtra("quality",1),getIntent().getBooleanExtra("muted",false),padServer);
     setContentView(game);
     String connection=padServer.isRunning()?("Sur ton iPhone, connecte-toi au même Wi-Fi que le téléviseur, ouvre Safari et saisis :\n\n"+padServer.getUrl()+"\n\nChoisis Joueur 1 ou Joueur 2 sur la page. Pour deux joueurs, tu peux utiliser deux téléphones."):"Le serveur de manette n'a pas pu démarrer. Vérifie que le port local 8765 est disponible.";
@@ -173,16 +173,16 @@ public class GameActivity extends Activity {
     @Override protected void onDraw(Canvas c){
       super.onDraw(c);c.save();c.scale(getWidth()/1280f,getHeight()/720f);
       long now=System.nanoTime();float dt=Math.min(.04f,(now-last)/1_000_000_000f);last=now;
-      if(!finished)update(dt);
+      update(dt);
       background(c);if(module.equals("mugen"))drawFight(c);else drawArcade(c);hud(c);
       c.restore();if(running)postInvalidateDelayed(quality==0?33:(quality==1?20:16));
     }
     void update(float dt){
       elapsed+=dt;attack1=Math.max(0,attack1-dt);attack2=Math.max(0,attack2-dt);
       boolean remoteStart=localPad!=null&&localPad.isPressed(1,"start");
-      if(remoteStart&&!remoteStartWasDown)pause=!pause;
+      if(remoteStart&&!remoteStartWasDown){if(finished)reset();else pause=!pause;}
       remoteStartWasDown=remoteStart;
-      if(pause)return;
+      if(finished||pause)return;
       if(module.equals("mugen"))updateFight(dt);else updateArcade(dt);
     }
     void updateFight(float dt){
