@@ -15,6 +15,7 @@
 - La page Safari permet de sélectionner Joueur 1 ou Joueur 2, avec commandes directionnelles et boutons d'action.
 - Pour MUGEN, la manette Safari propose maintenant les symboles PlayStation (Carré, Triangle, Rond, Croix), L1/R1, L2/R2, SELECT et START ; Carré déclenche le coup rapide, Triangle le coup puissant, Rond la défense et START la pause.
 - La bibliothèque permet de sélectionner plusieurs fichiers à la fois et d'enregistrer un dossier MUGEN via le sélecteur Android.
+- Les archives ZIP peuvent être extraites dans l'espace privé de l'application avec protection contre les chemins malveillants et limites de sécurité (10 000 entrées, 512 Mo décompressés).
 - Pour un fichier APK, la fiche propose d'ouvrir l'installateur Android système : l'installation reste explicitement confirmée par l'utilisateur et soumise aux contrôles Android.
 
 ## Utiliser la manette iPhone
@@ -35,6 +36,7 @@ Le serveur écoute sur le port local 8765 pendant la partie. Il est destiné à 
 ## Limites et étapes restantes
 - Les jeux intégrés sont des prototypes CHANO originaux, pas des émulateurs complets de la console OUYA ni le moteur officiel MUGEN.
 - La bibliothèque accepte la sélection de nombreux types de fichiers, mais cela ne garantit pas leur exécution. Les APK, archives, dossiers et fichiers PC nécessitent chacun un traitement adapté ; les EXE Windows ne s'exécutent pas directement sur Android.
+- L'extraction intégrée concerne actuellement ZIP uniquement ; 7Z et RAR nécessitent encore un moteur dédié.
 - La bibliothèque sait enregistrer les fichiers sélectionnés, mais elle ne lance pas encore directement les jeux importés. L'exécution OUYA/MUGEN nécessite l'intégration d'un moteur compatible.
 - Les fichiers importés doivent provenir de sources légales ; aucun jeu commercial ni BIOS n'est fourni.
 - Les tests réels de Safari, des manettes USB/Bluetooth et du mode deux joueurs restent à effectuer sur les appareils cibles.
