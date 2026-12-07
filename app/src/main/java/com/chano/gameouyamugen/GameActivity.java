@@ -156,7 +156,7 @@ public class GameActivity extends Activity {
     boolean quick(int player){
       boolean physical=player==1?down(1,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_J):down(2,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_NUMPAD_1);
       if(localPad==null)return physical;
-      return physical||(module.equals("mugen")?localPad.isPressed(player,"square"):localPad.isPressed(player,"a"));
+      return physical||(module.equals("mugen")?(localPad.isPressed(player,"square")||localPad.isPressed(player,"cross")):localPad.isPressed(player,"a"));
     }
     boolean strong(int player){
       boolean physical=player==1?down(1,KeyEvent.KEYCODE_BUTTON_Y,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_K):down(2,KeyEvent.KEYCODE_BUTTON_Y,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_NUMPAD_3);
