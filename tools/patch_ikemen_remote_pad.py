@@ -46,6 +46,17 @@ import java.util.Set;
 /** Receives button states from CHANO Safari pad and forwards them into SDL. */
 final class RemotePadServer {
     private static final int PORT = 8766;
+    private static final String PAGE =
+        "<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'><title>CHANO IKEMEN</title>" +
+        "<style>*{box-sizing:border-box;touch-action:none}body{margin:0;background:#090d1d;color:white;font-family:Arial;text-align:center;user-select:none}header{padding:12px;background:#141f3b}h2{margin:4px}.players{display:flex;justify-content:center;gap:10px;padding:12px}.players button,.btn{border:0;border-radius:14px;background:#26395f;color:white;font-weight:bold;padding:14px;font-size:19px}.players .sel{background:#f08a28;color:#111}.pad{display:flex;justify-content:space-around;align-items:center;gap:12px;padding:10px}.cross{display:grid;grid-template-columns:64px 64px 64px;grid-template-rows:64px 64px 64px;gap:5px}.cross [data-b=up]{grid-area:1/2}.cross [data-b=left]{grid-area:2/1}.cross [data-b=right]{grid-area:2/3}.cross [data-b=down]{grid-area:3/2}.actions{display:grid;grid-template-columns:68px 68px;grid-template-rows:68px 68px;gap:9px}.actions .btn{border-radius:50%;background:#b84b58}.shoulders,.system{display:flex;justify-content:center;gap:8px;margin:10px}.shoulders .btn,.system .btn{font-size:14px}.on{background:#f4a340!important;color:#111}footer{font-size:12px;color:#aab5d0;padding:10px}</style></head><body>" +
+        "<header><h2>CHANO IKEMEN GO</h2><div>Manette iPhone • Réseau local</div></header>" +
+        "<div class='players'><button id='p1' class='sel'>JOUEUR 1</button><button id='p2'>JOUEUR 2</button></div>" +
+        "<main class='pad'><div class='cross'><button class='btn' data-b='up'>▲</button><button class='btn' data-b='left'>◀</button><button class='btn' data-b='right'>▶</button><button class='btn' data-b='down'>▼</button></div>" +
+        "<div class='actions'><button class='btn' data-b='triangle'>△</button><button class='btn' data-b='circle'>○</button><button class='btn' data-b='square'>□</button><button class='btn' data-b='cross'>×</button></div></main>" +
+        "<div class='shoulders'><button class='btn' data-b='l1'>L1</button><button class='btn' data-b='l2'>L2</button><button class='btn' data-b='r2'>R2</button><button class='btn' data-b='r1'>R1</button></div>" +
+        "<div class='system'><button class='btn' data-b='select'>SELECT</button><button class='btn' data-b='start'>START</button></div>" +
+        "<footer>Choisis P1 ou P2. Garde Safari ouvert pendant le combat.</footer>" +
+        "<script>let p=1;function send(b,v){fetch('/pad?p='+p+'&b='+encodeURIComponent(b)+'&v='+v,{cache:'no-store'}).catch(()=>{})}function release(){document.querySelectorAll('.btn.on').forEach(e=>{send(e.dataset.b,0);e.classList.remove('on')});fetch('/release?p='+p).catch(()=>{})}function choose(n){release();p=n;document.getElementById('p1').classList.toggle('sel',n===1);document.getElementById('p2').classList.toggle('sel',n===2)}document.getElementById('p1').onclick=()=>choose(1);document.getElementById('p2').onclick=()=>choose(2);document.querySelectorAll('.btn').forEach(e=>{e.addEventListener('pointerdown',v=>{v.preventDefault();e.classList.add('on');send(e.dataset.b,1)});['pointerup','pointercancel','pointerleave'].forEach(t=>e.addEventListener(t,v=>{v.preventDefault();if(e.classList.contains('on')){e.classList.remove('on');send(e.dataset.b,0)}}))});window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});</script></body></html>";
     private final Map<Integer, Set<Integer>> held = new HashMap<>();
     private volatile boolean running;
     private ServerSocket server;
@@ -107,7 +118,7 @@ final class RemotePadServer {
             } else if (path.equals("/health")) {
                 respond(s, 200, "IKEMEN PAD READY");
             } else {
-                respond(s, 200, "CHANO IKEMEN remote pad");
+                respondHtml(s, PAGE);
             }
         } catch (Exception ignored) {}
     }
@@ -184,6 +195,17 @@ final class RemotePadServer {
 
     private int parse(String value, int fallback) {
         try { return Integer.parseInt(value); } catch (Exception e) { return fallback; }
+    }
+
+    private void respondHtml(Socket socket, String body) throws Exception {
+        byte[] data = body.getBytes(StandardCharsets.UTF_8);
+        OutputStream out = socket.getOutputStream();
+        String headers = "HTTP/1.1 200 OK\\r\\nContent-Type: text/html; charset=utf-8\\r\\n"
+                + "Cache-Control: no-store\\r\\nContent-Length: " + data.length
+                + "\\r\\nConnection: close\\r\\n\\r\\n";
+        out.write(headers.getBytes(StandardCharsets.UTF_8));
+        out.write(data);
+        out.flush();
     }
 
     private void respond(Socket socket, String body) throws Exception {
