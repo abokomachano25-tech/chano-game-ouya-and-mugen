@@ -1,6 +1,8 @@
 # État du projet CHANO — 7 décembre 2026
 
 ## Réalisé
+- Bibliothèque locale séparée pour CHANO OUYA et CHANO MUGEN : ajout de fiches, import via le sélecteur Android, catégories, ouverture du fichier avec une application compatible et suppression des entrées.
+- Les références de fichiers sont conservées dans les préférences propres à chaque module.
 - Application Android TV en français avec deux modules séparés.
 - Prototype arcade CHANO OUYA : arène, IA simple, bonus à collecter et mode deux joueurs.
 - Prototype de combat CHANO MUGEN : combattants, coups rapides/puissants, défense, IA simple et mode deux joueurs.
@@ -22,7 +24,8 @@ Le serveur écoute sur le port local 8765 pendant la partie. Il est destiné à 
 
 ## Limites et étapes restantes
 - Les jeux intégrés sont des prototypes CHANO originaux, pas des émulateurs complets de la console OUYA ni le moteur officiel MUGEN.
-- L'import et l'exécution de jeux OUYA externes et de collections MUGEN ne sont pas implémentés.
+- La bibliothèque sait enregistrer les fichiers sélectionnés, mais elle ne lance pas encore directement les jeux importés. L'exécution OUYA/MUGEN nécessite l'intégration d'un moteur compatible.
+- Les fichiers importés doivent provenir de sources légales ; aucun jeu commercial ni BIOS n'est fourni.
 - Les tests réels de Safari, des manettes USB/Bluetooth et du mode deux joueurs restent à effectuer sur les appareils cibles.
 - La stabilité du serveur local doit être vérifiée sur plusieurs modèles Android TV et points d'accès.
 - Les sauvegardes concernent actuellement les statistiques, pas des états de jeu complets.
