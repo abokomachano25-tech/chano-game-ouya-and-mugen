@@ -48,7 +48,8 @@ public class MainActivity extends Activity {
     note(o?"ARÈNE NÉON : jeu arcade CHANO, déplacement, collecte et esquive. Solo contre IA ou deux joueurs.":"CHANO COMBAT : jeu de combat CHANO, déplacements, attaques et défense. Solo contre IA ou deux joueurs.");
     button("JOUER — 1 JOUEUR",()->play(false));button("JOUER — 2 JOUEURS",()->play(true));
     button("CONFIGURER LES MANETTES",this::controllerConfig);
-    button("BIBLIOTHÈQUE DE JEUX",this::library);\n    button("SAUVEGARDES ET STATISTIQUES",this::showStats);
+    button("BIBLIOTHÈQUE DE JEUX",this::library);
+    button("SAUVEGARDES ET STATISTIQUES",this::showStats);
     button("PARAMÈTRES GRAPHIQUES",this::graphics);button("PARAMÈTRES AUDIO",this::audio);
     button("COMMANDES",()->new AlertDialog.Builder(this).setTitle("Commandes").setMessage("Manette : stick ou croix pour bouger. A : action / coup rapide. X : coup puissant. B : défense. START ou MENU : pause.\nClavier : WASD + J/K pour le joueur 1 ; flèches + pavé numérique 1/3 pour le joueur 2.").setPositiveButton("OK",null).show());
     button("RETOUR À L'ACCUEIL",this::home);
