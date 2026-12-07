@@ -145,20 +145,20 @@ final class RemotePadServer {
             }
         }
         switch (button) {
-            case "up": return KeyEvent.KEYCODE_W;
-            case "down": return KeyEvent.KEYCODE_S;
-            case "left": return KeyEvent.KEYCODE_A;
-            case "right": return KeyEvent.KEYCODE_D;
-            case "square": return KeyEvent.KEYCODE_F;
-            case "triangle": return KeyEvent.KEYCODE_G;
-            case "circle": return KeyEvent.KEYCODE_H;
-            case "cross": return KeyEvent.KEYCODE_R;
-            case "l1": return KeyEvent.KEYCODE_T;
-            case "r1": return KeyEvent.KEYCODE_Y;
-            case "l2": return KeyEvent.KEYCODE_U;
-            case "r2": return KeyEvent.KEYCODE_I;
-            case "select": return KeyEvent.KEYCODE_1;
-            case "start": return KeyEvent.KEYCODE_2;
+            case "up": return KeyEvent.KEYCODE_I;
+            case "down": return KeyEvent.KEYCODE_K;
+            case "left": return KeyEvent.KEYCODE_J;
+            case "right": return KeyEvent.KEYCODE_L;
+            case "square": return KeyEvent.KEYCODE_U;
+            case "triangle": return KeyEvent.KEYCODE_O;
+            case "circle": return KeyEvent.KEYCODE_P;
+            case "cross": return KeyEvent.KEYCODE_M;
+            case "l1": return KeyEvent.KEYCODE_1;
+            case "r1": return KeyEvent.KEYCODE_2;
+            case "l2": return KeyEvent.KEYCODE_3;
+            case "r2": return KeyEvent.KEYCODE_4;
+            case "select": return KeyEvent.KEYCODE_5;
+            case "start": return KeyEvent.KEYCODE_6;
             default: return 0;
         }
     }
@@ -237,6 +237,25 @@ strings_file = root / "app/src/main/res/values/strings.xml"
 if strings_file.exists():
     st = strings_file.read_text(encoding="utf-8")
     st = st.replace("I.K.E.M.E.N-Go", "CHANO IKEMEN GO")
+    translations = {
+        "Select Game Folder": "Sélectionner le dossier de jeu",
+        "First Run": "Premier démarrage",
+        "Extracting game assets… Please wait.": "Extraction des fichiers du jeu… Patiente.",
+        "Extraction Error": "Erreur d’extraction",
+        "Exit": "Quitter",
+        "Updating Files": "Mise à jour des fichiers",
+        "Please wait while engine files are synchronized…": "Patiente pendant la synchronisation des fichiers du moteur…",
+        "Update Error": "Erreur de mise à jour",
+    }
+    for source, target in translations.items():
+        st = st.replace(source, target)
     strings_file.write_text(st, encoding="utf-8")
+
+activity = root / "app/src/main/java/org/libsdl/app/SDLActivity.java"
+a = activity.read_text(encoding="utf-8")
+a = a.replace("An error occurred while trying to start the application. Please try again and/or reinstall.", "Une erreur est survenue au démarrage. Réessaie ou réinstalle l’application.")
+a = a.replace('"SDL Error"', '"Erreur SDL"')
+a = a.replace('"Exit"', '"Quitter"')
+activity.write_text(a, encoding="utf-8")
 
 print("Patched IKEMEN Android wrapper with LAN controller receiver on port 8766.")
