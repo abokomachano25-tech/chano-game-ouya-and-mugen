@@ -14,6 +14,8 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.content.Context;
 import android.view.WindowManager;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -26,7 +28,7 @@ public class GameActivity extends Activity {
     super.onCreate(b);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);
-    game=new GameView(this,getIntent().getStringExtra("module"),getIntent().getBooleanExtra("twoPlayers",false),getIntent().getIntExtra("pad1",-1),getIntent().getIntExtra("pad2",-1));
+    game=new GameView(this,getIntent().getStringExtra("module"),getIntent().getBooleanExtra("twoPlayers",false),getIntent().getIntExtra("pad1",-1),getIntent().getIntExtra("pad2",-1),getIntent().getIntExtra("quality",1),getIntent().getBooleanExtra("muted",false));
     setContentView(game);
   }
   @Override public boolean onKeyDown(int k,KeyEvent e) {
@@ -49,6 +51,7 @@ public class GameActivity extends Activity {
       }
       statsSaved=true;
     }
+    if(game!=null)game.releaseAudio();
     super.onDestroy();
   }
 
@@ -56,7 +59,9 @@ public class GameActivity extends Activity {
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     final String module;
     final boolean two;
-    final int assigned1,assigned2;
+    final int assigned1,assigned2,quality;
+    final boolean muted;
+    ToneGenerator tone;
     final Set<Integer> keys1=new HashSet<>(),keys2=new HashSet<>();
     final float[][] axes=new float[3][2];
     float x1=250,y1=370,x2=1030,y2=370;
@@ -64,13 +69,16 @@ public class GameActivity extends Activity {
     float coinX=640,coinY=350,attack1=0,attack2=0,elapsed=0;
     boolean pause=false,finished=false,running=true;
     long last=System.nanoTime();
-    GameView(Context c,String m,boolean t,int p1,int p2){
-      super(c);module=m==null?"ouya":m;two=t;assigned1=p1;assigned2=p2;
-      setFocusable(true);setFocusableInTouchMode(true);
-      setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+    GameView(Context c,String m,boolean t,int p1,int p2,int q,boolean silent){
+      super(c);module=m==null?"ouya":m;two=t;assigned1=p1;assigned2=p2;quality=Math.max(0,Math.min(2,q));muted=silent;
+      p.setAntiAlias(quality>0);p.setSubpixelText(quality>=1);
+      setFocusable(true);setFocusableInTouchMode(true);createAudio();
     }
-    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();running=true;postInvalidateOnAnimation();}
-    @Override protected void onDetachedFromWindow(){running=false;super.onDetachedFromWindow();}
+    void createAudio(){if(!muted&&tone==null)try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,65);}catch(Exception ignored){tone=null;}}
+    void beep(){if(tone!=null)tone.startTone(ToneGenerator.TONE_PROP_BEEP2,75);}
+    void releaseAudio(){if(tone!=null){tone.release();tone=null;}}
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();running=true;createAudio();postInvalidateOnAnimation();}
+    @Override protected void onDetachedFromWindow(){running=false;releaseAudio();super.onDetachedFromWindow();}
     ArrayList<Integer> padIds(){
       ArrayList<Integer> ids=new ArrayList<>();
       for(int id:InputDevice.getDeviceIds()){
@@ -146,7 +154,7 @@ public class GameActivity extends Activity {
       long now=System.nanoTime();float dt=Math.min(.04f,(now-last)/1_000_000_000f);last=now;
       if(!pause&&!finished)update(dt);
       background(c);if(module.equals("mugen"))drawFight(c);else drawArcade(c);hud(c);
-      c.restore();if(running)postInvalidateOnAnimation();
+      c.restore();if(running)postInvalidateDelayed(quality==0?33:(quality==1?20:16));
     }
     void update(float dt){
       elapsed+=dt;attack1=Math.max(0,attack1-dt);attack2=Math.max(0,attack2-dt);
@@ -160,13 +168,13 @@ public class GameActivity extends Activity {
         float delta=x1-x2;x2=clamp(x2+Math.signum(delta)*125*dt,85,1195);
         y2=clamp(y2+Math.signum(y1-y2)*70*dt,310,545);
       }
-      if(quick(1)&&attack1<=0&&Math.abs(x1-x2)<150){h2-=guard(2)?5:12;attack1=.42f;}
-      if(strong(1)&&attack1<=0&&Math.abs(x1-x2)<185){h2-=guard(2)?10:23;attack1=.72f;}
-      if(two&&quick(2)&&attack2<=0&&Math.abs(x1-x2)<150){h1-=guard(1)?5:12;attack2=.42f;}
-      if(two&&strong(2)&&attack2<=0&&Math.abs(x1-x2)<185){h1-=guard(1)?10:23;attack2=.72f;}
+      if(quick(1)&&attack1<=0&&Math.abs(x1-x2)<150){h2-=guard(2)?5:12;attack1=.42f;beep();}
+      if(strong(1)&&attack1<=0&&Math.abs(x1-x2)<185){h2-=guard(2)?10:23;attack1=.72f;beep();}
+      if(two&&quick(2)&&attack2<=0&&Math.abs(x1-x2)<150){h1-=guard(1)?5:12;attack2=.42f;beep();}
+      if(two&&strong(2)&&attack2<=0&&Math.abs(x1-x2)<185){h1-=guard(1)?10:23;attack2=.72f;beep();}
       if(!two&&attack2<=0&&Math.abs(x1-x2)<135){h1-=guard(1)?1:5;attack2=.85f;}
       h1=Math.max(0,h1);h2=Math.max(0,h2);
-      if(h1<=0||h2<=0)finished=true;
+      if(h1<=0||h2<=0){finished=true;beep();}
     }
     void updateArcade(float dt){
       x1=clamp(x1+moveX(1)*300*dt,55,1225);y1=clamp(y1+moveY(1)*300*dt,105,655);
@@ -175,9 +183,9 @@ public class GameActivity extends Activity {
         float vx=x1-x2,vy=y1-y2,d=(float)Math.hypot(vx,vy);
         if(d>1){x2=clamp(x2+vx/d*105*dt,55,1225);y2=clamp(y2+vy/d*105*dt,105,655);}
       }
-      if(distance(x1,y1,coinX,coinY)<48){score1+=10;newCoin();}
-      if(two&&distance(x2,y2,coinX,coinY)<48){score2+=10;newCoin();}
-      if(!two&&distance(x2,y2,coinX,coinY)<48){score2+=5;newCoin();}
+      if(distance(x1,y1,coinX,coinY)<48){score1+=10;beep();newCoin();}
+      if(two&&distance(x2,y2,coinX,coinY)<48){score2+=10;beep();newCoin();}
+      if(!two&&distance(x2,y2,coinX,coinY)<48){score2+=5;beep();newCoin();}
       if(quick(1)&&distance(x1,y1,x2,y2)<105)score1+=dt*3;
       if(two&&quick(2)&&distance(x1,y1,x2,y2)<105)score2+=dt*3;
     }
