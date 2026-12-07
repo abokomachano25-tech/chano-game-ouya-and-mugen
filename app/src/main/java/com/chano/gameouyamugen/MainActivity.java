@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
   void prepareIkemenRemotePad(Intent launch){
     String ip=LocalPadServer.findIp();
     String address=ip.isEmpty()?"Adresse IP introuvable":"http://"+ip+":8766";
-    String message="Le moteur CHANO IKEMEN GO possède maintenant sa propre page de manette Safari.\\n\\n1. Connecte l’iPhone et le téléviseur au même Wi-Fi ou point d’accès.\\n2. Ouvre cette adresse dans Safari :\\n"+address+"\\n3. Garde Safari ouvert et lance le moteur.\\n\\nP1 : flèches + A/S/D/Z/Q/W/E/R.\\nP2 : W/S/A/D + F/G/H/R/T/Y/U/I.\\n\\nLa page et le récepteur tournent dans IKEMEN GO : ils restent disponibles pendant le combat.";
+    String message="Le moteur CHANO IKEMEN GO possède maintenant sa propre page de manette Safari.\\n\\n1. Connecte l’iPhone et le téléviseur au même Wi-Fi ou point d’accès.\\n2. Ouvre cette adresse dans Safari :\\n"+address+"\\n3. Garde Safari ouvert et lance le moteur.\\n\\nP1 : flèches + A/S/D/Z/Q/W/E/R.\\nP2 : I/K/J/L + U/O/P/M + 1/2/3/4/5/6.\\n\\nLa page et le récepteur tournent dans IKEMEN GO : ils restent disponibles pendant le combat.";
     new AlertDialog.Builder(this).setTitle("Manette iPhone pour IKEMEN GO").setMessage(message)
       .setNegativeButton("Annuler",null)
       .setPositiveButton("LANCER IKEMEN GO",(d,w)->{try{startActivity(launch);}catch(Exception e){new AlertDialog.Builder(this).setTitle("IKEMEN GO").setMessage("Le moteur est installé, mais Android n’a pas pu le démarrer. Vérifie la compatibilité graphique de l’appareil.").setPositiveButton("OK",null).show();}})
