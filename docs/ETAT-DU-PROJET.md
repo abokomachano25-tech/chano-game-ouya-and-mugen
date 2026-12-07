@@ -64,3 +64,13 @@ Ne pas annoncer une compatibilité complète avant les essais sur les appareils 
 - Connexion de la manette Safari par QR code affiché sur le téléviseur, en plus de la saisie manuelle de l'adresse.
 - Extraction ZIP isolée par élément de bibliothèque ; une extraction interrompue supprime son dossier partiel afin d'éviter de conserver un contenu incomplet.
 - Les modifications de sauvegarde et d'extraction doivent encore être validées sur téléviseur Android et les fichiers réels de l'utilisateur.
+
+
+## Intégration des moteurs réels — nouvelle étape
+- CHANO MUGEN embarque désormais, au moment de la compilation, l'APK Android officiel IKEMEN GO v1.0.0 dans ses assets. Le workflow vérifie le SHA-256 officiel de l'archive téléchargée.
+- Dans le menu MUGEN, « Installer / lancer le moteur MUGEN (IKEMEN GO) » lance le compagnon s'il est déjà installé ; sinon, il copie l'APK embarqué dans le cache privé et ouvre l'installateur Android avec confirmation explicite.
+- Le compagnon IKEMEN GO utilise le package officiel `org.ikemen_engine.ikemen_go`. Il reste une application distincte pour conserver ses bibliothèques natives SDL et son stockage.
+- Configuration minimale indiquée par l'amont : Android 13/API 33, ARM64, GPU OpenGL ES 3.2 ou Vulkan. Les appareils ne remplissant pas ces conditions ne sont pas garantis compatibles.
+- CHANO OUYA présente les applications Android installées et lançables, afin d'ouvrir les jeux OUYA/Android compatibles après installation. Cela ne constitue pas une émulation de la console OUYA ni de ses services propriétaires.
+- À faire ensuite : passerelle sécurisée pour importer les dossiers MUGEN vers l'espace de contenu IKEMEN, relier les sauvegardes, tester deux manettes physiques et vérifier le fonctionnement sur plusieurs téléviseurs.
+- La manette Safari CHANO n'est pas encore connectée à l'entrée du moteur IKEMEN. Le multijoueur du moteur dépend des périphériques pris en charge par IKEMEN/SDL.
