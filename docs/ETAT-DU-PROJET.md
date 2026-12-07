@@ -57,3 +57,10 @@ Le serveur écoute sur le port local 8765 pendant la partie. Il est destiné à 
 - Les bibliothèques importables, les profils avancés et les sauvegardes de progression restent à développer.
 
 Ne pas annoncer une compatibilité complète avant les essais sur les appareils réels.
+
+
+## Améliorations ajoutées après la première compilation
+- Export JSON et restauration confirmée des préférences, bibliothèques et statistiques de chaque module, avec fichiers de sauvegarde séparés.
+- Connexion de la manette Safari par QR code affiché sur le téléviseur, en plus de la saisie manuelle de l'adresse.
+- Extraction ZIP isolée par élément de bibliothèque ; une extraction interrompue supprime son dossier partiel afin d'éviter de conserver un contenu incomplet.
+- Les modifications de sauvegarde et d'extraction doivent encore être validées sur téléviseur Android et les fichiers réels de l'utilisateur.
