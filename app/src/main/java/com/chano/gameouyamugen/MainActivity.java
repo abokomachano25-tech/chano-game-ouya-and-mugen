@@ -3,6 +3,7 @@ package com.chano.gameouyamugen;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.ClipData;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -95,11 +96,14 @@ public class MainActivity extends Activity {
     new AlertDialog.Builder(this).setTitle("Formats — "+module.toUpperCase()).setMessage(message+"\n\nImporter un fichier ne garantit pas son exécution.").setPositiveButton("OK",null).show();
   }
   static final int PICK_GAME_FILE=731;
+  static final int PICK_GAME_FOLDER=732;
   void library(){
     base("BIBLIOTHÈQUE — "+module.toUpperCase());
     note("Importation de nombreux types de fichiers. La possibilité de les lancer dépend du moteur compatible.");
     button("FORMATS ET COMPATIBILITÉ",this::showFormats);
-    button("IMPORTER UN FICHIER",this::pickGameFile);
+    button("IMPORTER UN OU PLUSIEURS FICHIERS",this::pickGameFile);
+    if(module.equals("mugen"))button("IMPORTER UN DOSSIER MUGEN",this::pickGameFolder);
+    button("RECHERCHER DANS LA BIBLIOTHÈQUE",this::searchLibrary);
     button("AJOUTER UNE FICHE DE JEU",()->addGame(null,null));
     JSONArray a=libraryData();
     if(a.length()==0)note("Votre bibliothèque est vide. Importez un fichier légalement obtenu ou ajoutez une fiche.");
@@ -122,10 +126,41 @@ public class MainActivity extends Activity {
   }
   @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
     super.onActivityResult(requestCode,resultCode,data);
-    if(requestCode==PICK_GAME_FILE&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
-      Uri uri=data.getData();try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
-      addGame(uri.toString(),displayFileName(uri));
+    if(resultCode==RESULT_OK&&data!=null&&requestCode==PICK_GAME_FILE){
+      ClipData clips=data.getClipData();
+      if(clips!=null){
+        for(int n=0;n<clips.getItemCount();n++){Uri u=clips.getItemAt(n).getUri();keepReadPermission(u);addImportedFile(u);}
+      }else if(data.getData()!=null){Uri u=data.getData();keepReadPermission(u);addGame(u.toString(),displayFileName(u));}
+      library();
+    }else if(resultCode==RESULT_OK&&data!=null&&requestCode==PICK_GAME_FOLDER&&data.getData()!=null){
+      Uri tree=data.getData();try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}
+      addFolderEntry(tree);library();
     }
+  }
+  void keepReadPermission(Uri uri){try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}}
+  void addImportedFile(Uri uri){
+    String file=displayFileName(uri);String ext=file.contains(".")?file.substring(file.lastIndexOf(".")+1).toLowerCase():"";
+    String kind;
+    if(module.equals("ouya"))kind=ext.equals("apk")?"APK Android / OUYA":(ext.equals("xapk")||ext.equals("apks")?"Paquet Android (traitement requis)":(ext.equals("obb")?"Données OBB":"Fichier à vérifier"));
+    else kind=(ext.equals("zip")||ext.equals("7z")||ext.equals("rar"))?"Archive MUGEN (extraction requise)":(ext.equals("apk")?"APK Android":"Ressource MUGEN / fichier à vérifier");
+    JSONArray a=libraryData();JSONObject o=new JSONObject();
+    try{o.put("id",java.util.UUID.randomUUID().toString());o.put("title",file);o.put("kind",kind);o.put("uri",uri.toString());o.put("fileName",file);a.put(o);saveLibrary(a);}catch(Exception ignored){}
+  }
+  void pickGameFolder(){
+    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+    try{startActivityForResult(i,PICK_GAME_FOLDER);}catch(Exception e){new AlertDialog.Builder(this).setMessage("Sélecteur de dossiers indisponible sur cet appareil.").setPositiveButton("OK",null).show();}
+  }
+  void addFolderEntry(Uri tree){
+    JSONArray a=libraryData();JSONObject o=new JSONObject();
+    try{o.put("id",java.util.UUID.randomUUID().toString());o.put("title","Dossier MUGEN");o.put("kind","Dossier de contenu MUGEN");o.put("uri",tree.toString());o.put("fileName","Dossier sélectionné");a.put(o);saveLibrary(a);}catch(Exception ignored){}
+  }
+  void searchLibrary(){
+    EditText q=new EditText(this);q.setSingleLine(true);q.setHint("Nom, format ou catégorie");
+    new AlertDialog.Builder(this).setTitle("Rechercher un jeu").setView(q).setNegativeButton("Annuler",null).setPositiveButton("Rechercher",(d,w)->{
+      String term=q.getText().toString().trim().toLowerCase();JSONArray a=libraryData();StringBuilder out=new StringBuilder();
+      for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o==null)continue;String hay=(o.optString("title")+" "+o.optString("kind")+" "+o.optString("fileName")).toLowerCase();if(hay.contains(term))out.append("• ").append(o.optString("title")).append(" — ").append(o.optString("kind")).append("\n");}
+      new AlertDialog.Builder(this).setTitle("Résultats").setMessage(out.length()==0?"Aucun résultat.":out.toString()).setPositiveButton("OK",null).show();
+    }).show();
   }
   String displayFileName(Uri uri){
     String name="Fichier sélectionné";
