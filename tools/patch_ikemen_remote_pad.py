@@ -205,4 +205,16 @@ m = manifest.read_text(encoding="utf-8")
 if 'android.permission.INTERNET' not in m:
     m = m.replace("<application ", '<uses-permission android:name="android.permission.INTERNET" />\n\n    <application ', 1)
     manifest.write_text(m, encoding="utf-8")
+# Give the customized build its own package identity so it can coexist with the upstream-signed app.
+gradle_file = root / "app/build.gradle"
+g = gradle_file.read_text(encoding="utf-8")
+g = g.replace('applicationId "org.ikemen_engine.ikemen_go"', 'applicationId "org.chano.ikemen_go"')
+gradle_file.write_text(g, encoding="utf-8")
+
+strings_file = root / "app/src/main/res/values/strings.xml"
+if strings_file.exists():
+    st = strings_file.read_text(encoding="utf-8")
+    st = st.replace("I.K.E.M.E.N-Go", "CHANO IKEMEN GO")
+    strings_file.write_text(st, encoding="utf-8")
+
 print("Patched IKEMEN Android wrapper with LAN controller receiver on port 8766.")
