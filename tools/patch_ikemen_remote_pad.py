@@ -189,9 +189,9 @@ final class RemotePadServer {
     private void respond(Socket socket, String body) throws Exception {
         byte[] data = body.getBytes(StandardCharsets.UTF_8);
         OutputStream out = socket.getOutputStream();
-        String headers = "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\n"
-                + "Access-Control-Allow-Origin: *\\r\\nCache-Control: no-store\\r\\n"
-                + "Content-Length: " + data.length + "\\r\\nConnection: close\\r\\n\\r\\n";
+        String headers = "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n"
+                + "Access-Control-Allow-Origin: *\r\nCache-Control: no-store\r\n"
+                + "Content-Length: " + data.length + "\r\nConnection: close\r\n\r\n";
         out.write(headers.getBytes(StandardCharsets.UTF_8));
         out.write(data);
         out.flush();
@@ -203,6 +203,6 @@ final class RemotePadServer {
 manifest = root / "app/src/main/AndroidManifest.xml"
 m = manifest.read_text(encoding="utf-8")
 if 'android.permission.INTERNET' not in m:
-    m = m.replace("<application ", '<uses-permission android:name="android.permission.INTERNET" />\\n\\n    <application ', 1)
+    m = m.replace("<application ", '<uses-permission android:name="android.permission.INTERNET" />\n\n    <application ', 1)
     manifest.write_text(m, encoding="utf-8")
 print("Patched IKEMEN Android wrapper with LAN controller receiver on port 8766.")
