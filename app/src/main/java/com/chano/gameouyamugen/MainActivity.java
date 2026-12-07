@@ -32,6 +32,8 @@ import java.io.OutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.ArrayDeque;
+import java.util.List;
+import java.util.HashSet;
 import android.provider.DocumentsContract;
 
 public class MainActivity extends Activity {
@@ -42,7 +44,7 @@ public class MainActivity extends Activity {
   void base(String title){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(28,24,28,24);root.setBackgroundColor(0xff090d1d);sc.addView(root);setContentView(sc);TextView h=text(title,30,Color.WHITE);h.setGravity(Gravity.CENTER);root.addView(h);TextView sub=text("CHANO GAME OUYA AND MUGEN • Android TV",14,0xffaab5d0);sub.setGravity(Gravity.CENTER);root.addView(sub);}
   void note(String s){root.addView(text(s,16,0xffd0d8ec));}
   void button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(17);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff202b46));b.setOnClickListener(v->r.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,8,0,8);root.addView(b,lp);}
-  void home(){base("CHANO GAME\nOUYA AND MUGEN");note("Deux modules indépendants. Les premiers jeux CHANO intégrés fonctionnent hors ligne.");button("OUVRIR CHANO OUYA",()->module("ouya"));button("OUVRIR CHANO MUGEN",()->module("mugen"));button("DÉTECTER LES MANETTES",this::showPads);button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);note("Moteurs CHANO originaux en développement. Pas encore d'émulation complète OUYA ou MUGEN.");}
+  void home(){base("CHANO GAME\nOUYA AND MUGEN");note("Deux modules séparés : gestionnaire de jeux Android/OUYA et moteur IKEMEN GO pour les contenus MUGEN compatibles.");button("OUVRIR CHANO OUYA",()->module("ouya"));button("OUVRIR CHANO MUGEN",()->module("mugen"));button("DÉTECTER LES MANETTES",this::showPads);button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);note("Moteurs CHANO originaux en développement. Pas encore d'émulation complète OUYA ou MUGEN.");}
   ArrayList<InputDevice> gamepads(){
     ArrayList<InputDevice> list=new ArrayList<>();
     for(int id:InputDevice.getDeviceIds()){InputDevice d=InputDevice.getDevice(id);if(d!=null&&(d.getSources()&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0)list.add(d);}
@@ -77,11 +79,60 @@ public class MainActivity extends Activity {
     button("CONFIGURER LES MANETTES",this::controllerConfig);
     button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);
     button("BIBLIOTHÈQUE DE JEUX",this::library);
+    if(o)button("JEUX ANDROID / OUYA INSTALLÉS",this::installedAndroidGames);
+    else button("INSTALLER / LANCER LE MOTEUR MUGEN (IKEMEN GO)",this::ikemenMenu);
     button("SAUVEGARDES ET STATISTIQUES",this::showStats);
     button("EXPORTER / RESTAURER CE MODULE",this::backupMenu);
     button("PARAMÈTRES GRAPHIQUES",this::graphics);button("PARAMÈTRES AUDIO",this::audio);
     button("COMMANDES",()->new AlertDialog.Builder(this).setTitle("Commandes").setMessage(module.equals("mugen")?"Manette : direction pour bouger. Carré : coup rapide. Triangle : coup puissant. Rond : défense. START : pause.\nSafari iPhone : croix directionnelle, Carré, Triangle, Rond, Croix, L1/R1, L2/R2, SELECT et START.\nClavier : WASD + J/K pour J1 ; flèches + pavé numérique pour J2.":"Manette : stick ou croix pour bouger. A : action. X : action secondaire. START ou MENU : pause.\nClavier : WASD pour J1 ; flèches pour J2.").setPositiveButton("OK",null).show());
     button("RETOUR À L'ACCUEIL",this::home);
+  }
+  void installedAndroidGames(){
+    Intent query=new Intent(Intent.ACTION_MAIN);query.addCategory(Intent.CATEGORY_LAUNCHER);
+    List<android.content.pm.ResolveInfo> matches=getPackageManager().queryIntentActivities(query,0);
+    ArrayList<android.content.pm.ResolveInfo> apps=new ArrayList<>();HashSet<String> seen=new HashSet<>();
+    for(android.content.pm.ResolveInfo info:matches){
+      String pkg=info.activityInfo==null?"":info.activityInfo.packageName;
+      if(pkg.isEmpty()||pkg.equals(getPackageName())||!seen.add(pkg))continue;
+      apps.add(info);
+    }
+    Collections.sort(apps,(a,b)->String.valueOf(a.loadLabel(getPackageManager())).compareToIgnoreCase(String.valueOf(b.loadLabel(getPackageManager()))));
+    if(apps.isEmpty()){new AlertDialog.Builder(this).setTitle("Jeux installés").setMessage("Aucune autre application avec une icône de lancement n’a été détectée. Installe d’abord un APK compatible depuis la bibliothèque.").setPositiveButton("OK",null).show();return;}
+    String[] labels=new String[apps.size()];
+    for(int i=0;i<apps.size();i++)labels[i]=String.valueOf(apps.get(i).loadLabel(getPackageManager()))+"\n"+apps.get(i).activityInfo.packageName;
+    new AlertDialog.Builder(this).setTitle("Applications / jeux installés").setItems(labels,(d,w)->{
+      String pkg=apps.get(w).activityInfo.packageName;Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
+      if(launch!=null){try{startActivity(launch);}catch(Exception e){new AlertDialog.Builder(this).setMessage("Impossible de lancer cette application sur cet appareil.").setPositiveButton("OK",null).show();}}
+      else new AlertDialog.Builder(this).setMessage("Aucun écran de lancement trouvé pour cette application.").setPositiveButton("OK",null).show();
+    }).setNegativeButton("Fermer",null).show();
+  }
+  void ikemenMenu(){
+    final String packageName="org.ikemen_engine.ikemen_go";
+    Intent launch=getPackageManager().getLaunchIntentForPackage(packageName);
+    if(launch!=null){
+      try{startActivity(launch);}catch(Exception e){new AlertDialog.Builder(this).setTitle("IKEMEN GO").setMessage("Le moteur est installé, mais Android n’a pas pu le démarrer. Vérifie la compatibilité graphique de l’appareil.").setPositiveButton("OK",null).show();}
+      return;
+    }
+    new AlertDialog.Builder(this).setTitle("Installer le moteur MUGEN")
+      .setMessage("Le moteur IKEMEN GO officiel (version 1.0.0) est inclus dans cette version de CHANO. Son installation est séparée et nécessite ta confirmation Android.\n\nConfiguration minimale : Android 13, processeur ARM64 et GPU OpenGL ES 3.2 ou Vulkan. Les performances dépendent du téléviseur.")
+      .setNegativeButton("Plus tard",null).setPositiveButton("Installer",(d,w)->installIkemenApk()).show();
+  }
+  void installIkemenApk(){
+    try{
+      File folder=new File(getCacheDir(),"engines");if(!folder.exists()&&!folder.mkdirs())throw new java.io.IOException("Dossier temporaire indisponible.");
+      File apk=new File(folder,"ikemen-go-v1.0.0.apk");
+      try(InputStream in=getAssets().open("ikemen-go.apk");FileOutputStream out=new FileOutputStream(apk)){
+        byte[] buffer=new byte[32768];int n;long total=0;
+        while((n=in.read(buffer))!=-1){total+=n;if(total>150L*1024L*1024L)throw new java.io.IOException("Taille du moteur inattendue.");out.write(buffer,0,n);}
+      }
+      Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".fileprovider",apk);
+      Intent install=new Intent(Intent.ACTION_VIEW);install.setDataAndType(uri,"application/vnd.android.package-archive");
+      install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(install);
+    }catch(java.io.FileNotFoundException e){
+      new AlertDialog.Builder(this).setTitle("Moteur absent").setMessage("Le moteur IKEMEN GO n’a pas été inclus dans cette compilation.").setPositiveButton("OK",null).show();
+    }catch(Exception e){
+      new AlertDialog.Builder(this).setTitle("Installation impossible").setMessage("Android n’a pas pu ouvrir l’installateur du moteur. Vérifie les autorisations d’installation et la compatibilité de l’appareil.").setPositiveButton("OK",null).show();
+    }
   }
   void controllerConfig(){
     String[] options={"Attribuer une manette au joueur 1","Attribuer une manette au joueur 2","Effacer les attributions","Voir les attributions"};
