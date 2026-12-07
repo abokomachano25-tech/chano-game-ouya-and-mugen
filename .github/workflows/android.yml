@@ -21,7 +21,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Telecharger et integrer le moteur MUGEN IKEMEN GO officiel
+      - name: Telecharger le moteur IKEMEN GO officiel et construire sa version CHANO avec manette distante
         shell: bash
         run: |
           set -euo pipefail
@@ -31,17 +31,33 @@ jobs:
           EXPECTED_SHA256=915ee0c8ce96e860e0aab71c505e9ddd2940fe3e1c339e3f30ab4bd69880d47c
           curl --fail --location --retry 3 "$URL" --output "/tmp/$ARCHIVE"
           echo "$EXPECTED_SHA256  /tmp/$ARCHIVE" | sha256sum --check -
-          APK_PATH=$(unzip -Z1 "/tmp/$ARCHIVE" | grep -i apk | head -n 1)
+          APK_PATH=$(unzip -Z1 "/tmp/$ARCHIVE" | grep -i '\.apk$' | head -n 1)
           if [ -z "$APK_PATH" ]; then
             echo "APK Android IKEMEN GO introuvable dans l’archive officielle."
             unzip -Z1 "/tmp/$ARCHIVE" | head -n 80
             exit 1
           fi
+          unzip -p "/tmp/$ARCHIVE" "$APK_PATH" > /tmp/ikemen-official.apk
+          test -s /tmp/ikemen-official.apk
+          curl --fail --location --retry 3 https://github.com/Jesuszilla/ikemen-droid/archive/refs/heads/main.zip --output /tmp/ikemen-wrapper.zip
+          unzip -q /tmp/ikemen-wrapper.zip -d /tmp
+          WRAPPER=/tmp/ikemen-droid-main
+          mkdir -p /tmp/ikemen-unpacked
+          unzip -q /tmp/ikemen-official.apk -d /tmp/ikemen-unpacked
+          test -d /tmp/ikemen-unpacked/assets
+          test -d /tmp/ikemen-unpacked/lib/arm64-v8a
+          mkdir -p "$WRAPPER/app/src/main/assets" "$WRAPPER/app/src/main/jniLibs/arm64-v8a"
+          cp -a /tmp/ikemen-unpacked/assets/. "$WRAPPER/app/src/main/assets/"
+          cp -a /tmp/ikemen-unpacked/lib/arm64-v8a/*.so "$WRAPPER/app/src/main/jniLibs/arm64-v8a/"
+          test -s "$WRAPPER/app/src/main/jniLibs/arm64-v8a/libmain.so"
+          python3 tools/patch_ikemen_remote_pad.py "$WRAPPER"
+          (cd "$WRAPPER" && gradle --no-daemon assembleDebug)
+          CUSTOM_APK="$WRAPPER/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$CUSTOM_APK"
           mkdir -p app/src/main/assets
-          unzip -p "/tmp/$ARCHIVE" "$APK_PATH" > app/src/main/assets/ikemen-go.apk
-          test -s app/src/main/assets/ikemen-go.apk
-          echo "Moteur IKEMEN GO $VERSION integre : $APK_PATH"
-      - name: Compiler APK
+          cp "$CUSTOM_APK" app/src/main/assets/ikemen-go.apk
+          echo "Version CHANO IKEMEN GO construite avec récepteur de manette LAN sur le port 8766."
+      - name: Compiler CHANO GAME OUYA AND MUGEN
         run: gradle assembleDebug
       - name: Publier APK de debogage
         uses: actions/upload-artifact@v4
