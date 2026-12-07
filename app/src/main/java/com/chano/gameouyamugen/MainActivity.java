@@ -39,6 +39,9 @@ import android.provider.DocumentsContract;
 public class MainActivity extends Activity {
   LinearLayout root;
   String module="ouya";
+  static final int COPY_MUGEN_DESTINATION=735;
+  String pendingMugenSource="";
+  String pendingMugenName="";
   @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);home();}
   TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(12,12,12,12);return t;}
   void base(String title){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(28,24,28,24);root.setBackgroundColor(0xff090d1d);sc.addView(root);setContentView(sc);TextView h=text(title,30,Color.WHITE);h.setGravity(Gravity.CENTER);root.addView(h);TextView sub=text("CHANO GAME OUYA AND MUGEN • Android TV",14,0xffaab5d0);sub.setGravity(Gravity.CENTER);root.addView(sub);}
@@ -287,6 +290,65 @@ public class MainActivity extends Activity {
     else kind=(ext.equals("zip")||ext.equals("7z")||ext.equals("rar"))?"Archive MUGEN (extraction requise)":(ext.equals("apk")?"APK Android":"Ressource MUGEN / fichier à vérifier");
     JSONArray a=libraryData();JSONObject o=new JSONObject();
     try{o.put("id",java.util.UUID.randomUUID().toString());o.put("title",file);o.put("kind",kind);o.put("uri",uri.toString());o.put("fileName",file);a.put(o);saveLibrary(a);}catch(Exception ignored){}
+  }
+  void chooseMugenFolderToCopy(){
+    JSONArray a=libraryData();ArrayList<JSONObject> folders=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
+    for(int i=0;i<a.length();i++){JSONObject item=a.optJSONObject(i);if(item==null)continue;
+      if("Dossier de contenu MUGEN".equals(item.optString("kind"))&&!item.optString("uri").isEmpty()){
+        folders.add(item);labels.add(item.optString("title","Dossier MUGEN"));
+      }
+    }
+    if(folders.isEmpty()){new AlertDialog.Builder(this).setTitle("Aucun dossier MUGEN").setMessage("Importe d’abord un dossier MUGEN dans la bibliothèque.").setPositiveButton("OK",null).show();return;}
+    new AlertDialog.Builder(this).setTitle("Choisir le dossier à copier").setItems(labels.toArray(new String[0]),(d,w)->{
+      JSONObject chosen=folders.get(w);pendingMugenSource=chosen.optString("uri");pendingMugenName=chosen.optString("title","CHANO_MUGEN");
+      Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+      try{startActivityForResult(picker,COPY_MUGEN_DESTINATION);}catch(Exception e){pendingMugenSource="";pendingMugenName="";new AlertDialog.Builder(this).setMessage("Le sélecteur de dossiers Android est indisponible.").setPositiveButton("OK",null).show();}
+    }).setNegativeButton("Annuler",null).show();
+  }
+  void copyMugenFolderToSharedStorage(Uri sourceTree,String folderName,Uri destinationTree){
+    new Thread(()->{
+      String result="";long[] counts={0,0};
+      try{
+        String sourceId=DocumentsContract.getTreeDocumentId(sourceTree);
+        String destinationId=DocumentsContract.getTreeDocumentId(destinationTree);
+        Uri destinationRoot=DocumentsContract.buildDocumentUriUsingTree(destinationTree,destinationId);
+        Uri newFolder=DocumentsContract.createDocument(getContentResolver(),destinationRoot,DocumentsContract.Document.MIME_TYPE_DIR,"CHANO_MUGEN_"+safeName(folderName));
+        if(newFolder==null)throw new java.io.IOException("Impossible de créer le dossier de destination.");
+        String newFolderId=DocumentsContract.getDocumentId(newFolder);
+        copyMugenTreeLevel(sourceTree,sourceId,destinationTree,newFolderId,0,counts);
+        result="Copie terminée : "+counts[0]+" élément(s), "+(counts[1]/(1024*1024))+" Mo.\n\nOuvre maintenant IKEMEN GO. Dans son sélecteur de dossier, choisis le dossier CHANO_MUGEN créé dans l’emplacement partagé.";
+      }catch(Exception e){result="Copie interrompue : "+(e.getMessage()==null?"erreur d’accès":e.getMessage())+"\nLes éléments déjà copiés peuvent rester dans le dossier de destination.";}
+      final String message=result;
+      runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Transfert vers IKEMEN GO").setMessage(message).setPositiveButton("OK",null).show());
+    }).start();
+  }
+  void copyMugenTreeLevel(Uri sourceTree,String sourceParentId,Uri destinationTree,String destinationParentId,int depth,long[] counts)throws Exception{
+    if(depth>16)throw new java.io.IOException("Profondeur maximale de 16 dossiers atteinte.");
+    Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(sourceTree,sourceParentId);
+    try(android.database.Cursor cursor=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+      if(cursor==null)throw new java.io.IOException("Impossible de lire le dossier source.");
+      while(cursor.moveToNext()){
+        if(++counts[0]>5000)throw new java.io.IOException("Limite de 5 000 éléments atteinte.");
+        String childId=cursor.getString(0);String name=cursor.getString(1);String mime=cursor.getString(2);
+        if(name==null||name.trim().isEmpty())name="ressource";
+        Uri destinationParent=DocumentsContract.buildDocumentUriUsingTree(destinationTree,destinationParentId);
+        Uri sourceDocument=DocumentsContract.buildDocumentUriUsingTree(sourceTree,childId);
+        if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)){
+          Uri newDir=DocumentsContract.createDocument(getContentResolver(),destinationParent,DocumentsContract.Document.MIME_TYPE_DIR,name);
+          if(newDir==null)throw new java.io.IOException("Création impossible : "+name);
+          copyMugenTreeLevel(sourceTree,childId,destinationTree,DocumentsContract.getDocumentId(newDir),depth+1,counts);
+        }else{
+          String safeMime=(mime==null||mime.isEmpty()||DocumentsContract.Document.MIME_TYPE_DIR.equals(mime))?"application/octet-stream":mime;
+          Uri newFile=DocumentsContract.createDocument(getContentResolver(),destinationParent,safeMime,name);
+          if(newFile==null)throw new java.io.IOException("Création impossible : "+name);
+          try(InputStream in=getContentResolver().openInputStream(sourceDocument);OutputStream out=getContentResolver().openOutputStream(newFile,"w")){
+            if(in==null||out==null)throw new java.io.IOException("Lecture ou écriture impossible : "+name);
+            byte[] buffer=new byte[32768];int n;
+            while((n=in.read(buffer))!=-1){counts[1]+=n;if(counts[1]>536870912L)throw new java.io.IOException("Limite de 512 Mo copiés atteinte.");out.write(buffer,0,n);}
+          }
+        }
+      }
+    }
   }
   void pickGameFolder(){
     Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
