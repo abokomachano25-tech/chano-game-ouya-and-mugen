@@ -21,3 +21,10 @@ L'intégration sera réalisée dans un module Android natif séparé, sans rempl
 IKEMEN GO est étudié comme moteur cible car il prend en charge des ressources MUGEN et possède une voie de compilation Android. Sa documentation actuelle demande Android 13 (API 33), arm64 et un GPU compatible OpenGL ES 3.2 ou Vulkan. L'intégration dans CHANO nécessite encore de construire et d'intégrer ses bibliothèques natives, ses ressources et son enveloppe Android. Voir [le dépôt IKEMEN GO](https://github.com/ikemen-engine/Ikemen-GO) et [ses instructions de compilation Android](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/BUILDING.md).
 
 L'application CHANO n'est pas encore un émulateur OUYA complet ni un moteur MUGEN complet. La compatibilité doit être testée sur les téléviseurs cibles avant toute annonce de prise en charge.
+
+
+## Sauvegardes et connexion iPhone
+- Chaque module peut exporter ses données, sa bibliothèque et ses réglages dans un fichier JSON indépendant.
+- La restauration vérifie le format et le module concerné, puis demande une confirmation avant de remplacer les données existantes.
+- Pendant une partie, CHANO affiche un QR code contenant l'adresse locale de la manette Safari. Scanne-le avec l'iPhone ou saisis l'adresse affichée.
+- La génération du QR code utilise ZXing Core. L'accès à la manette reste limité au réseau local du téléviseur ; ne pas exposer le port 8765 à Internet.
