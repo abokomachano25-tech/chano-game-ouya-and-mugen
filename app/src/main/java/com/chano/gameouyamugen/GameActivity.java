@@ -1,6 +1,7 @@
 package com.chano.gameouyamugen;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.graphics.Canvas;
@@ -23,13 +24,17 @@ import java.util.Set;
 
 public class GameActivity extends Activity {
   GameView game;
+  LocalPadServer padServer;
   boolean statsSaved=false;
   @Override public void onCreate(Bundle b) {
     super.onCreate(b);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);
-    game=new GameView(this,getIntent().getStringExtra("module"),getIntent().getBooleanExtra("twoPlayers",false),getIntent().getIntExtra("pad1",-1),getIntent().getIntExtra("pad2",-1),getIntent().getIntExtra("quality",1),getIntent().getBooleanExtra("muted",false));
+    padServer=new LocalPadServer();padServer.start();
+    game=new GameView(this,getIntent().getStringExtra("module"),getIntent().getBooleanExtra("twoPlayers",false),getIntent().getIntExtra("pad1",-1),getIntent().getIntExtra("pad2",-1),getIntent().getIntExtra("quality",1),getIntent().getBooleanExtra("muted",false),padServer);
     setContentView(game);
+    String connection=padServer.isRunning()?("Sur ton iPhone, connecte-toi au même Wi-Fi que le téléviseur, ouvre Safari et saisis :\n\n"+padServer.getUrl()+"\n\nChoisis Joueur 1 ou Joueur 2 sur la page. Pour deux joueurs, tu peux utiliser deux téléphones."):"Le serveur de manette n'a pas pu démarrer. Vérifie que le port local 8765 est disponible.";
+    new AlertDialog.Builder(this).setTitle("Manette virtuelle iPhone").setMessage(connection).setPositiveButton("OK",null).show();
   }
   @Override public boolean onKeyDown(int k,KeyEvent e) {
     if(k==KeyEvent.KEYCODE_BACK){finish();return true;}
@@ -52,6 +57,7 @@ public class GameActivity extends Activity {
       statsSaved=true;
     }
     if(game!=null)game.releaseAudio();
+    if(padServer!=null)padServer.stop();
     super.onDestroy();
   }
 
@@ -61,6 +67,7 @@ public class GameActivity extends Activity {
     final boolean two;
     final int assigned1,assigned2,quality;
     final boolean muted;
+    final LocalPadServer localPad;
     ToneGenerator tone;
     final Set<Integer> keys1=new HashSet<>(),keys2=new HashSet<>();
     final float[][] axes=new float[3][2];
@@ -69,8 +76,8 @@ public class GameActivity extends Activity {
     float coinX=640,coinY=350,attack1=0,attack2=0,elapsed=0;
     boolean pause=false,finished=false,running=true;
     long last=System.nanoTime();
-    GameView(Context c,String m,boolean t,int p1,int p2,int q,boolean silent){
-      super(c);module=m==null?"ouya":m;two=t;assigned1=p1;assigned2=p2;quality=Math.max(0,Math.min(2,q));muted=silent;
+    GameView(Context c,String m,boolean t,int p1,int p2,int q,boolean silent,LocalPadServer server){
+      super(c);module=m==null?"ouya":m;two=t;assigned1=p1;assigned2=p2;quality=Math.max(0,Math.min(2,q));muted=silent;localPad=server;
       p.setAntiAlias(quality>0);p.setSubpixelText(quality>=1);
       setFocusable(true);setFocusableInTouchMode(true);createAudio();
     }
@@ -136,17 +143,19 @@ public class GameActivity extends Activity {
     }
     float moveX(int player){
       float a=axes[player][0];if(Math.abs(a)>.18f)return a;
+      if(localPad!=null){float remote=(localPad.isPressed(player,"right")?1:0)-(localPad.isPressed(player,"left")?1:0);if(remote!=0)return remote;}
       if(player==1)return (down(1,KeyEvent.KEYCODE_D,KeyEvent.KEYCODE_DPAD_RIGHT)?1:0)-(down(1,KeyEvent.KEYCODE_A,KeyEvent.KEYCODE_DPAD_LEFT)?1:0);
       return (down(2,KeyEvent.KEYCODE_NUMPAD_6,KeyEvent.KEYCODE_DPAD_RIGHT)?1:0)-(down(2,KeyEvent.KEYCODE_NUMPAD_4,KeyEvent.KEYCODE_DPAD_LEFT)?1:0);
     }
     float moveY(int player){
       float a=axes[player][1];if(Math.abs(a)>.18f)return a;
+      if(localPad!=null){float remote=(localPad.isPressed(player,"down")?1:0)-(localPad.isPressed(player,"up")?1:0);if(remote!=0)return remote;}
       if(player==1)return (down(1,KeyEvent.KEYCODE_S,KeyEvent.KEYCODE_DPAD_DOWN)?1:0)-(down(1,KeyEvent.KEYCODE_W,KeyEvent.KEYCODE_DPAD_UP)?1:0);
       return (down(2,KeyEvent.KEYCODE_NUMPAD_2,KeyEvent.KEYCODE_DPAD_DOWN)?1:0)-(down(2,KeyEvent.KEYCODE_NUMPAD_8,KeyEvent.KEYCODE_DPAD_UP)?1:0);
     }
-    boolean quick(int player){return player==1?down(1,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_J):down(2,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_NUMPAD_1);}
-    boolean strong(int player){return player==1?down(1,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_K):down(2,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_NUMPAD_3);}
-    boolean guard(int player){return player==1?down(1,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_BUTTON_L1):down(2,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_NUMPAD_5);}
+    boolean quick(int player){return (player==1?down(1,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_J):down(2,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_NUMPAD_1))||(localPad!=null&&localPad.isPressed(player,"a"));}
+    boolean strong(int player){return (player==1?down(1,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_K):down(2,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_NUMPAD_3))||(localPad!=null&&localPad.isPressed(player,"x"));}
+    boolean guard(int player){return (player==1?down(1,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_BUTTON_L1):down(2,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_NUMPAD_5))||(localPad!=null&&localPad.isPressed(player,"b"));}
     void reset(){x1=250;y1=370;x2=1030;y2=370;h1=h2=100;score1=score2=0;attack1=attack2=0;elapsed=0;finished=false;pause=false;coinX=640;coinY=350;last=System.nanoTime();}
     float clamp(float v,float lo,float hi){return Math.max(lo,Math.min(hi,v));}
     @Override protected void onDraw(Canvas c){
