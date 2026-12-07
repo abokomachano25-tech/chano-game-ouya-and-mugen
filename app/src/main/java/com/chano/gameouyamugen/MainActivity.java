@@ -30,6 +30,8 @@ import java.io.InputStream;
 import java.io.FileOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.util.ArrayDeque;
+import android.provider.DocumentsContract;
 
 public class MainActivity extends Activity {
   LinearLayout root;
@@ -218,6 +220,42 @@ public class MainActivity extends Activity {
   String safeName(String name){String clean=(name==null?"archive":name).replaceAll("[^a-zA-Z0-9._-]","_");return clean.length()>70?clean.substring(0,70):clean;}
   void deleteTree(File file){if(file.isDirectory()){File[] children=file.listFiles();if(children!=null)for(File child:children)deleteTree(child);}file.delete();}
 
+
+  void scanMugenFolder(Uri tree){
+    new Thread(()->{
+      int added=0,visited=0;JSONArray data=libraryData();
+      try{
+        ArrayDeque<String[]> queue=new ArrayDeque<>();
+        queue.add(new String[]{DocumentsContract.getTreeDocumentId(tree),"0"});
+        java.util.HashSet<String> seen=new java.util.HashSet<>();
+        while(!queue.isEmpty()&&visited<3000){
+          String[] node=queue.removeFirst();String parent=node[0];int depth=Integer.parseInt(node[1]);
+          if(depth>12||!seen.add(parent))continue;
+          Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent);
+          try(android.database.Cursor cur=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+            if(cur==null)continue;
+            while(cur.moveToNext()&&visited<3000){
+              visited++;String id=cur.getString(0);String name=cur.getString(1);String mime=cur.getString(2);
+              if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)){queue.add(new String[]{id,String.valueOf(depth+1)});continue;}
+              Uri fileUri=DocumentsContract.buildDocumentUriUsingTree(tree,id);boolean exists=false;
+              for(int i=0;i<data.length();i++){JSONObject old=data.optJSONObject(i);if(old!=null&&fileUri.toString().equals(old.optString("uri"))){exists=true;break;}}
+              if(!exists){JSONObject entry=new JSONObject();String lower=name==null?"":name.toLowerCase();
+                try{
+                  entry.put("id",java.util.UUID.randomUUID().toString());entry.put("title",name==null?"Ressource MUGEN":name);
+                  entry.put("kind",lower.endsWith(".def")?"Configuration MUGEN":lower.endsWith(".sff")?"Sprites MUGEN":lower.endsWith(".air")?"Animations MUGEN":lower.endsWith(".snd")?"Audio MUGEN":lower.endsWith(".cns")||lower.endsWith(".st")?"Scripts MUGEN":"Ressource MUGEN");
+                  entry.put("uri",fileUri.toString());entry.put("fileName",name==null?"":name);data.put(entry);added++;
+                }catch(Exception ignored){}
+              }
+            }
+          }catch(Exception ignored){}
+        }
+        saveLibrary(data);
+      }catch(Exception ignored){}
+      final int count=added,total=visited;
+      runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Analyse du dossier").setMessage(count+" fichier(s) ajouté(s).\\\\n"+total+" élément(s) parcouru(s)."+(total>=3000?"\\\\nLimite de sécurité atteinte.":"")).setPositiveButton("Afficher",(d,w)->library()).setNegativeButton("Fermer",null).show());
+    }).start();
+  }
+
   void searchLibrary(){
     EditText q=new EditText(this);q.setSingleLine(true);q.setHint("Nom, format ou catégorie");
     new AlertDialog.Builder(this).setTitle("Rechercher un jeu").setView(q).setNegativeButton("Annuler",null).setPositiveButton("Rechercher",(d,w)->{
@@ -254,6 +292,7 @@ public class MainActivity extends Activity {
     String info="Catégorie : "+item.optString("kind")+"\nFichier : "+(item.optString("fileName").isEmpty()?"Aucun":"Associé")+"\n\nLe jeu est enregistré dans la bibliothèque. Le lancement direct attend l'intégration d'un moteur compatible.";
     AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(item.optString("title")).setMessage(info).setPositiveButton("OK",null)
       .setNeutralButton("Supprimer",(d,w)->{JSONArray n=new JSONArray();for(int i=0;i<a.length();i++)if(i!=selected)n.put(a.opt(i));saveLibrary(n);library();});
+    if(item.optString("kind").equals("Dossier de contenu MUGEN"))b.setNegativeButton("Analyser dossier",(d,w)->scanMugenFolder(Uri.parse(uri)));
     if(!uri.isEmpty()){
       String lower=item.optString("fileName","").toLowerCase();
       if(lower.endsWith(".zip"))b.setNeutralButton("Extraire ZIP",(d,w)->extractZip(Uri.parse(uri),item.optString("fileName","archive.zip"),id));
