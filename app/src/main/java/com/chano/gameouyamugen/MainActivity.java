@@ -1,77 +1,30 @@
 package com.chano.gameouyamugen;
-
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.InputDevice;
-import android.view.KeyEvent;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    private LinearLayout root;
-    private TextView status;
-
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        showHome();
-    }
-    private int connectedPads() {
-        int count = 0;
-        for (int id : InputDevice.getDeviceIds()) {
-            InputDevice d = InputDevice.getDevice(id);
-            if (d != null && (d.getSources() & (InputDevice.SOURCE_GAMEPAD | InputDevice.SOURCE_JOYSTICK)) != 0) count++;
-        }
-        return count;
-    }
-    private void base(String title) {
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(36, 28, 36, 24);
-        root.setBackgroundColor(0xFF101827);
-        setContentView(root);
-        TextView heading = new TextView(this);
-        heading.setText(title); heading.setTextColor(0xFFFFFFFF); heading.setTextSize(30);
-        root.addView(heading);
-        status = new TextView(this);
-        status.setTextColor(0xFFB9D5F5); status.setTextSize(17); status.setPadding(0, 16, 0, 18);
-        root.addView(status); refreshStatus();
-    }
-    private void addButton(String label, Runnable action) {
-        Button b = new Button(this); b.setText(label); b.setTextSize(19);
-        b.setOnClickListener(v -> action.run()); root.addView(b);
-    }
-    private void refreshStatus() {
-        int n = connectedPads();
-        status.setText("Manettes détectées : " + n + " | Joueur 1 : " + (n > 0 ? "connecté" : "en attente") + " | Joueur 2 : " + (n > 1 ? "connecté" : "en attente"));
-    }
-    private void showHome() {
-        base("CHANO GAME OUYA AND MUGEN");
-        TextView intro = new TextView(this);
-        intro.setText("Choisissez un module. Chaque espace aura ses propres jeux, commandes, réglages et sauvegardes.");
-        intro.setTextColor(0xFFFFFFFF); intro.setTextSize(18); root.addView(intro);
-        addButton("OUVRIR CHANO OUYA", () -> showModule("CHANO OUYA"));
-        addButton("OUVRIR CHANO MUGEN", () -> showModule("CHANO MUGEN"));
-        addButton("ACTUALISER LES MANETTES", this::refreshStatus);
-    }
-    private void showModule(String module) {
-        base(module);
-        TextView note = new TextView(this);
-        note.setText("Module de préparation : le moteur de jeu doit encore être intégré et validé. Aucun jeu n'est fourni dans cette version.");
-        note.setTextColor(0xFFFFFFFF); note.setTextSize(18); root.addView(note);
-        addButton("Bibliothèque de jeux", () -> message("La bibliothèque sera ajoutée avec l'intégration du moteur."));
-        addButton("Paramètres graphiques et audio", () -> message("Les réglages propres à ce module sont prévus."));
-        addButton("Sauvegardes", () -> message("La gestion des sauvegardes sera reliée au moteur intégré."));
-        addButton("Commandes et deux joueurs", () -> message("Manettes Android détectées : " + connectedPads() + ". Le jeu doit prendre en charge deux joueurs pour utiliser deux manettes."));
-        addButton("Retour à l'accueil", this::showHome);
-    }
-    private void message(String text) {
-        new android.app.AlertDialog.Builder(this).setMessage(text).setPositiveButton("OK", null).show();
-    }
-    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (event.getDevice() != null && (event.getSource() & (InputDevice.SOURCE_GAMEPAD | InputDevice.SOURCE_JOYSTICK)) != 0) {
-            refreshStatus(); return true;
-        }
-        return super.onKeyDown(keyCode, event);
-    }
+  LinearLayout root;
+  String module="ouya";
+  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);home();}
+  TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(12,12,12,12);return t;}
+  void base(String title){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(28,24,28,24);root.setBackgroundColor(0xff090d1d);sc.addView(root);setContentView(sc);TextView h=text(title,30,Color.WHITE);h.setGravity(Gravity.CENTER);root.addView(h);TextView sub=text("CHANO GAME OUYA AND MUGEN • Android TV",14,0xffaab5d0);sub.setGravity(Gravity.CENTER);root.addView(sub);}
+  void note(String s){root.addView(text(s,16,0xffd0d8ec));}
+  void button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(17);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff202b46));b.setOnClickListener(v->r.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,8,0,8);root.addView(b,lp);}
+  void home(){base("CHANO GAME\nOUYA AND MUGEN");note("Deux modules indépendants. Les premiers jeux CHANO intégrés fonctionnent hors ligne.");button("OUVRIR CHANO OUYA",()->module("ouya"));button("OUVRIR CHANO MUGEN",()->module("mugen"));button("DÉTECTER LES MANETTES",()->new AlertDialog.Builder(this).setTitle("Manettes USB / Bluetooth").setMessage(pads()).setPositiveButton("OK",null).show());note("Moteurs CHANO originaux en développement. Pas encore d'émulation complète OUYA ou MUGEN.");}
+  String pads(){int n=0;StringBuilder s=new StringBuilder();for(int id:InputDevice.getDeviceIds()){InputDevice d=InputDevice.getDevice(id);if(d!=null&&(d.getSources()&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0){n++;s.append(d.getName()).append("\n");}}return "Manettes détectées : "+n+"\n"+s.toString()+"\nJoueur 1 : première manette\nJoueur 2 : deuxième manette";}
+  void module(String m){module=m;boolean o=m.equals("ouya");base(o?"CHANO OUYA":"CHANO MUGEN");note(o?"ARÈNE NÉON : jeu arcade CHANO, déplacement et esquive. Solo contre IA ou deux joueurs.":"CHANO COMBAT : jeu de combat CHANO, déplacements et attaques. Solo contre IA ou deux joueurs.");button("JOUER — 1 JOUEUR",()->play(false));button("JOUER — 2 JOUEURS",()->play(true));button("PARAMÈTRES GRAPHIQUES",()->graphics());button("PARAMÈTRES AUDIO",()->audio());button("COMMANDES",()->new AlertDialog.Builder(this).setTitle("Commandes").setMessage("Manette : stick ou croix directionnelle pour bouger. Bouton A pour action. Clavier joueur 1 : WASD + J/K. Joueur 2 : flèches + pavé numérique. Menu : pause. Retour : quitter.").setPositiveButton("OK",null).show());button("RETOUR",this::home);}
+  void play(boolean two){Intent i=new Intent(this,GameActivity.class);i.putExtra("module",module);i.putExtra("twoPlayers",two);startActivity(i);}
+  SharedPreferences prefs(){return getSharedPreferences("chano_"+module,MODE_PRIVATE);}
+  void graphics(){String[] q={"Basse","Moyenne","Haute"};new AlertDialog.Builder(this).setTitle("Qualité graphique — "+module.toUpperCase()).setSingleChoiceItems(q,prefs().getInt("quality",1),(d,w)->{prefs().edit().putInt("quality",w).apply();d.dismiss();}).setNegativeButton("Fermer",null).show();}
+  void audio(){boolean muted=prefs().getBoolean("muted",false);new AlertDialog.Builder(this).setTitle("Audio — "+module.toUpperCase()).setMessage(muted?"Son désactivé":"Son activé").setPositiveButton(muted?"Activer":"Désactiver",(d,w)->prefs().edit().putBoolean("muted",!muted).apply()).setNegativeButton("Fermer",null).show();}
 }
