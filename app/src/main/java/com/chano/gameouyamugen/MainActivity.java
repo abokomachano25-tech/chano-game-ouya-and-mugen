@@ -86,4 +86,68 @@ public class MainActivity extends Activity {
   }
   void graphics(){String[] q={"Basse","Moyenne","Haute"};new AlertDialog.Builder(this).setTitle("Qualité graphique — "+module.toUpperCase()).setSingleChoiceItems(q,prefs().getInt("quality",1),(d,w)->{prefs().edit().putInt("quality",w).apply();d.dismiss();}).setNegativeButton("Fermer",null).show();}
   void audio(){boolean muted=prefs().getBoolean("muted",false);new AlertDialog.Builder(this).setTitle("Audio — "+module.toUpperCase()).setMessage(muted?"Son désactivé":"Son activé").setPositiveButton(muted?"Activer":"Désactiver",(d,w)->prefs().edit().putBoolean("muted",!muted).apply()).setNegativeButton("Fermer",null).show();}
+
+  static final int PICK_GAME_FILE=731;
+  void library(){
+    base("BIBLIOTHÈQUE — "+module.toUpperCase());
+    note("Ajoutez vos fichiers de jeux et organisez votre collection. Les fichiers restent sur votre appareil.");
+    button("IMPORTER UN FICHIER",this::pickGameFile);
+    button("AJOUTER UNE FICHE DE JEU",()->addGame(null,null));
+    JSONArray a=libraryData();
+    if(a.length()==0)note("Votre bibliothèque est vide. Importez un fichier légalement obtenu ou ajoutez une fiche.");
+    for(int i=0;i<a.length();i++){
+      JSONObject o=a.optJSONObject(i);if(o==null)continue;
+      final String id=o.optString("id");
+      String title=o.optString("title","Jeu sans titre");
+      String kind=o.optString("kind","Jeu");
+      String file=o.optString("fileName","");
+      button(title+"  •  "+kind+(file.isEmpty()?"":"\nFichier : "+file),()->gameDetails(id));
+    }
+    button("RETOUR AU MODULE",()->module(module));
+  }
+  JSONArray libraryData(){try{return new JSONArray(prefs().getString("library","[]"));}catch(Exception e){return new JSONArray();}}
+  void saveLibrary(JSONArray a){prefs().edit().putString("library",a.toString()).apply();}
+  void pickGameFile(){
+    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");
+    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+    try{startActivityForResult(i,PICK_GAME_FILE);}catch(ActivityNotFoundException e){new AlertDialog.Builder(this).setMessage("Sélecteur de fichiers indisponible.").setPositiveButton("OK",null).show();}
+  }
+  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+    super.onActivityResult(requestCode,resultCode,data);
+    if(requestCode==PICK_GAME_FILE&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+      Uri uri=data.getData();try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+      addGame(uri.toString(),displayFileName(uri));
+    }
+  }
+  String displayFileName(Uri uri){
+    String name="Fichier sélectionné";
+    try(android.database.Cursor cur=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
+      if(cur!=null&&cur.moveToFirst()){int ix=cur.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(ix>=0)name=cur.getString(ix);}
+    }catch(Exception ignored){}return name;
+  }
+  void addGame(String uri,String fileName){
+    EditText input=new EditText(this);input.setSingleLine(true);input.setHint("Nom du jeu");if(fileName!=null)input.setText(fileName);
+    new AlertDialog.Builder(this).setTitle("Ajouter à la bibliothèque")
+      .setMessage(uri==null?"Créer une fiche sans fichier associé.":"Fichier : "+fileName).setView(input)
+      .setNegativeButton("Annuler",null).setPositiveButton("Continuer",(d,w)->{
+        String title=input.getText().toString().trim();if(title.isEmpty())title=fileName==null?"Jeu sans titre":fileName;
+        final String finalTitle=title;
+        String[] kinds=module.equals("ouya")?new String[]{"Jeu Android / OUYA","Application compatible","Autre fichier"}:new String[]{"Collection MUGEN","Archive de contenu","Autre fichier"};
+        new AlertDialog.Builder(this).setTitle("Catégorie").setItems(kinds,(x,k)->{
+          JSONArray a=libraryData();JSONObject o=new JSONObject();
+          try{o.put("id",java.util.UUID.randomUUID().toString());o.put("title",finalTitle);o.put("kind",kinds[k]);o.put("uri",uri==null?"":uri);o.put("fileName",fileName==null?"":fileName);a.put(o);saveLibrary(a);}catch(Exception ignored){}
+          library();
+        }).show();
+      }).show();
+  }
+  void gameDetails(String id){
+    JSONArray a=libraryData();int index=-1;JSONObject item=null;
+    for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&id.equals(o.optString("id"))){index=i;item=o;break;}}
+    if(item==null)return;final int selected=index;String uri=item.optString("uri","");
+    String info="Catégorie : "+item.optString("kind")+"\nFichier : "+(item.optString("fileName").isEmpty()?"Aucun":"Associé")+"\n\nLe jeu est enregistré dans la bibliothèque. Le lancement direct attend l'intégration d'un moteur compatible.";
+    AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(item.optString("title")).setMessage(info).setPositiveButton("OK",null)
+      .setNeutralButton("Supprimer",(d,w)->{JSONArray n=new JSONArray();for(int i=0;i<a.length();i++)if(i!=selected)n.put(a.opt(i));saveLibrary(n);library();});
+    if(!uri.isEmpty())b.setNegativeButton("Ouvrir le fichier",(d,w)->{try{Intent v=new Intent(Intent.ACTION_VIEW,Uri.parse(uri));v.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(v);}catch(Exception e){new AlertDialog.Builder(this).setMessage("Aucune application ne peut ouvrir ce fichier.").setPositiveButton("OK",null).show();}});
+    b.show();
+  }
 }
