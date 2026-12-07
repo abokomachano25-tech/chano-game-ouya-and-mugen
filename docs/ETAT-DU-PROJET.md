@@ -12,6 +12,9 @@
 - Statistiques locales : parties de combat terminées, victoires et meilleur score arcade.
 - Serveur HTTP local sur le téléviseur, page de manette tactile accessible dans Safari sur iPhone via le même réseau Wi-Fi.
 - La page Safari permet de sélectionner Joueur 1 ou Joueur 2, avec commandes directionnelles et boutons d'action.
+- Pour MUGEN, la manette Safari propose maintenant les symboles PlayStation (Carré, Triangle, Rond, Croix), L1/R1, L2/R2, SELECT et START ; Carré déclenche le coup rapide, Triangle le coup puissant, Rond la défense et START la pause.
+- La bibliothèque permet de sélectionner plusieurs fichiers à la fois et d'enregistrer un dossier MUGEN via le sélecteur Android.
+- Pour un fichier APK, la fiche propose d'ouvrir l'installateur Android système : l'installation reste explicitement confirmée par l'utilisateur et soumise aux contrôles Android.
 
 ## Utiliser la manette iPhone
 1. Connecter l'iPhone et le téléviseur au même réseau Wi-Fi ou au même point d'accès.
@@ -22,6 +25,11 @@
 6. Pour deux joueurs avec deux téléphones, sélectionner un joueur différent sur chaque téléphone.
 
 Le serveur écoute sur le port local 8765 pendant la partie. Il est destiné à un réseau local de confiance ; ne pas exposer ce port à Internet ni configurer de redirection de port sur le routeur.
+
+## Étude du moteur MUGEN réel
+- IKEMEN GO est un moteur libre qui prend en charge des ressources MUGEN et publie désormais une version Android. La documentation actuelle indique Android 13 (API 33) et processeur arm64 comme minimum, ainsi qu'un GPU compatible OpenGL ES 3.2 ou Vulkan.
+- Le projet Android officiel d'IKEMEN GO nécessite le moteur compilé, ses bibliothèques natives `.so`, les ressources du moteur et une application Android enveloppe. Ce n'est donc pas une simple dépendance Java à ajouter à ce projet.
+- Prochaine étape technique : produire et valider les bibliothèques natives Android, intégrer l'enveloppe et les ressources dans un module séparé, puis vérifier les licences et les performances sur les téléviseurs cibles. Tant que ce travail n'est pas achevé, CHANO MUGEN reste un prototype de combat CHANO et ne doit pas être présenté comme un moteur MUGEN complet.
 
 ## Limites et étapes restantes
 - Les jeux intégrés sont des prototypes CHANO originaux, pas des émulateurs complets de la console OUYA ni le moteur officiel MUGEN.
