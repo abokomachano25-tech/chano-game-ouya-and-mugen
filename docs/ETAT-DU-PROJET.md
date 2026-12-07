@@ -81,3 +81,12 @@ Ne pas annoncer une compatibilité complète avant les essais sur les appareils 
 - Le contenu est copié récursivement en conservant les sous-dossiers. Garde-fous : profondeur maximale 16, 5 000 éléments et 512 Mo copiés.
 - Après la copie, ouvre IKEMEN GO et choisis le dossier CHANO_MUGEN créé dans son sélecteur de dossier. Cette étape est nécessaire : CHANO ne peut pas écrire directement dans le stockage privé d'une autre application.
 - La conversion d'URI en chemin local dépend du fournisseur de documents Android du téléviseur. Cette passerelle est compilable, mais son fonctionnement doit être vérifié sur l'appareil cible et avec un vrai pack MUGEN.
+
+
+## Manette Safari reliée au moteur IKEMEN — ajout du 7 décembre 2026
+- Le script `tools/patch_ikemen_remote_pad.py` adapte le wrapper Android IKEMEN GO : il ajoute un serveur HTTP local sur le port 8766, une page tactile française P1/P2 et transmet les appuis/relâchements à SDL via les callbacks clavier natifs.
+- La compilation récupère l'APK Android officiel vérifié par SHA-256, réutilise ses bibliothèques natives et ses ressources, puis reconstruit le wrapper avec le paquet distinct `org.chano.ikemen_go`. Ce paquet distinct évite un conflit de signature avec l'application IKEMEN officielle déjà installée.
+- CHANO affiche l'adresse locale à ouvrir dans Safari avant de lancer le moteur. La page de manette est servie par IKEMEN lui-même, afin de ne pas dépendre du processus CHANO resté en arrière-plan.
+- Correspondance actuelle : P1 flèches + A/S/D/Z/Q/W/E/R ; P2 W/S/A/D + F/G/H/R/T/Y/U/I. Les touches doivent correspondre à la configuration clavier active dans IKEMEN ; un test réel sur téléviseur est requis.
+- Le serveur est accessible sur le réseau local sans authentification. Utilise uniquement un Wi-Fi ou point d'accès de confiance et ne redirige pas le port 8766 vers Internet.
+- L'intégration doit encore passer la compilation CI et les essais sur appareil. Le support de la manette distante ne doit pas être annoncé comme validé avant ces étapes.
