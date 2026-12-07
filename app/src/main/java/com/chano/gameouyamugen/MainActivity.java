@@ -88,6 +88,12 @@ public class MainActivity extends Activity {
   void graphics(){String[] q={"Basse","Moyenne","Haute"};new AlertDialog.Builder(this).setTitle("Qualité graphique — "+module.toUpperCase()).setSingleChoiceItems(q,prefs().getInt("quality",1),(d,w)->{prefs().edit().putInt("quality",w).apply();d.dismiss();}).setNegativeButton("Fermer",null).show();}
   void audio(){boolean muted=prefs().getBoolean("muted",false);new AlertDialog.Builder(this).setTitle("Audio — "+module.toUpperCase()).setMessage(muted?"Son désactivé":"Son activé").setPositiveButton(muted?"Activer":"Désactiver",(d,w)->prefs().edit().putBoolean("muted",!muted).apply()).setNegativeButton("Fermer",null).show();}
 
+  void showFormats(){
+    String message=module.equals("ouya")
+      ?"APK : applications Android/OUYA. XAPK, APKS, OBB et données : nécessitent un traitement adapté. La compatibilité dépend d'Android, de l'architecture et de la signature."
+      :"MUGEN PC : dossiers, ZIP, 7Z, RAR, personnages, stages et ressources. Android : APK compatibles. Les EXE Windows ne se lancent pas directement sur Android. Les archives nécessitent un moteur qui sait les extraire et les charger.";
+    new AlertDialog.Builder(this).setTitle("Formats — "+module.toUpperCase()).setMessage(message+"\n\nImporter un fichier ne garantit pas son exécution.").setPositiveButton("OK",null).show();
+  }
   static final int PICK_GAME_FILE=731;
   void library(){
     base("BIBLIOTHÈQUE — "+module.toUpperCase());
