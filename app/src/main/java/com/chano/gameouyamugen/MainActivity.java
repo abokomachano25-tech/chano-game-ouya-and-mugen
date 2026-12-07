@@ -28,6 +28,7 @@ import java.util.Collections;
 import java.io.File;
 import java.io.InputStream;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.ArrayDeque;
@@ -77,6 +78,7 @@ public class MainActivity extends Activity {
     button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);
     button("BIBLIOTHÈQUE DE JEUX",this::library);
     button("SAUVEGARDES ET STATISTIQUES",this::showStats);
+    button("EXPORTER / RESTAURER CE MODULE",this::backupMenu);
     button("PARAMÈTRES GRAPHIQUES",this::graphics);button("PARAMÈTRES AUDIO",this::audio);
     button("COMMANDES",()->new AlertDialog.Builder(this).setTitle("Commandes").setMessage(module.equals("mugen")?"Manette : direction pour bouger. Carré : coup rapide. Triangle : coup puissant. Rond : défense. START : pause.\nSafari iPhone : croix directionnelle, Carré, Triangle, Rond, Croix, L1/R1, L2/R2, SELECT et START.\nClavier : WASD + J/K pour J1 ; flèches + pavé numérique pour J2.":"Manette : stick ou croix pour bouger. A : action. X : action secondaire. START ou MENU : pause.\nClavier : WASD pour J1 ; flèches pour J2.").setPositiveButton("OK",null).show());
     button("RETOUR À L'ACCUEIL",this::home);
@@ -108,6 +110,55 @@ public class MainActivity extends Activity {
     Intent i=new Intent(this,GameActivity.class);i.putExtra("module",module);i.putExtra("twoPlayers",two);
     i.putExtra("pad1",prefs().getInt("pad1",-1));i.putExtra("pad2",prefs().getInt("pad2",-1));i.putExtra("quality",prefs().getInt("quality",1));i.putExtra("muted",prefs().getBoolean("muted",false));startActivity(i);
   }
+  void backupMenu(){
+    String[] choices={"Exporter la sauvegarde de ce module","Restaurer une sauvegarde"};
+    new AlertDialog.Builder(this).setTitle("Sauvegarde — "+module.toUpperCase()).setItems(choices,(d,w)->{
+      Intent i=new Intent(w==0?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+      i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");
+      i.putExtra(Intent.EXTRA_TITLE,"chano-"+module+"-backup.json");
+      if(w==0)startActivityForResult(i,EXPORT_BACKUP);else startActivityForResult(i,IMPORT_BACKUP);
+    }).show();
+  }
+  void writeBackup(Uri uri){
+    try{
+      JSONObject backup=new JSONObject();backup.put("format","CHANO_BACKUP_V1");backup.put("module",module);
+      JSONObject values=new JSONObject();
+      for(java.util.Map.Entry<String,?> e:prefs().getAll().entrySet())values.put(e.getKey(),e.getValue());
+      backup.put("preferences",values);
+      try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+        if(out==null)throw new java.io.IOException("Destination inaccessible.");
+        out.write(backup.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      }
+      new AlertDialog.Builder(this).setTitle("Sauvegarde exportée").setMessage("La sauvegarde de "+module.toUpperCase()+" a été enregistrée. Conserve ce fichier dans un endroit sûr.").setPositiveButton("OK",null).show();
+    }catch(Exception e){
+      new AlertDialog.Builder(this).setTitle("Export impossible").setMessage(e.getMessage()==null?"Erreur d’écriture.":e.getMessage()).setPositiveButton("OK",null).show();
+    }
+  }
+  void readBackup(Uri uri){
+    try(InputStream in=getContentResolver().openInputStream(uri)){
+      if(in==null)throw new java.io.IOException("Fichier inaccessible.");
+      java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;int total=0;
+      while((n=in.read(buffer))!=-1){total+=n;if(total>5*1024*1024)throw new java.io.IOException("Fichier de sauvegarde trop volumineux.");bytes.write(buffer,0,n);}
+      JSONObject backup=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+      if(!"CHANO_BACKUP_V1".equals(backup.optString("format")))throw new java.io.IOException("Format de sauvegarde non reconnu.");
+      if(!module.equals(backup.optString("module")))throw new java.io.IOException("Cette sauvegarde appartient au module "+backup.optString("module").toUpperCase()+". Ouvre ce module pour la restaurer.");
+      JSONObject values=backup.getJSONObject("preferences");SharedPreferences.Editor editor=prefs().edit().clear();
+      java.util.Iterator<String> keys=values.keys();
+      while(keys.hasNext()){
+        String key=keys.next();Object value=values.get(key);
+        if(value instanceof Boolean)editor.putBoolean(key,(Boolean)value);
+        else if(value instanceof Integer)editor.putInt(key,(Integer)value);
+        else if(value instanceof Long)editor.putLong(key,(Long)value);
+        else if(value instanceof Number)editor.putLong(key,((Number)value).longValue());
+        else if(value instanceof String)editor.putString(key,(String)value);
+      }
+      editor.apply();
+      new AlertDialog.Builder(this).setTitle("Sauvegarde restaurée").setMessage("Les données et réglages de "+module.toUpperCase()+" ont été restaurés.").setPositiveButton("OK",(d,w)->module(module)).show();
+    }catch(Exception e){
+      new AlertDialog.Builder(this).setTitle("Restauration impossible").setMessage(e.getMessage()==null?"Fichier invalide ou illisible.":e.getMessage()).setPositiveButton("OK",null).show();
+    }
+  }
+
   void showStats(){
     SharedPreferences p=prefs();String s="Parties terminées : "+p.getInt("rounds",0)+"\nVictoires joueur 1 : "+p.getInt("wins1",0)+"\nVictoires joueur 2 : "+p.getInt("wins2",0)+"\nMeilleur score arcade : "+p.getInt("bestScore",0);
     new AlertDialog.Builder(this).setTitle("Sauvegardes — "+module.toUpperCase()).setMessage(s+"\n\nCes statistiques sont conservées sur cet appareil.").setPositiveButton("OK",null).setNeutralButton("Réinitialiser",(d,w)->new AlertDialog.Builder(this).setMessage("Effacer les statistiques de ce module ?").setNegativeButton("Annuler",null).setPositiveButton("Effacer",(x,y)->p.edit().remove("rounds").remove("wins1").remove("wins2").remove("bestScore").apply()).show()).show();
@@ -123,6 +174,8 @@ public class MainActivity extends Activity {
   }
   static final int PICK_GAME_FILE=731;
   static final int PICK_GAME_FOLDER=732;
+  static final int EXPORT_BACKUP=733;
+  static final int IMPORT_BACKUP=734;
   void library(){
     base("BIBLIOTHÈQUE — "+module.toUpperCase());
     note("Importation de nombreux types de fichiers. La possibilité de les lancer dépend du moteur compatible.");
@@ -161,6 +214,10 @@ public class MainActivity extends Activity {
     }else if(resultCode==RESULT_OK&&data!=null&&requestCode==PICK_GAME_FOLDER&&data.getData()!=null){
       Uri tree=data.getData();try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}
       addFolderEntry(tree);library();
+    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==EXPORT_BACKUP){
+      writeBackup(data.getData());
+    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==IMPORT_BACKUP){
+      readBackup(data.getData());
     }
   }
   void keepReadPermission(Uri uri){try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}}
