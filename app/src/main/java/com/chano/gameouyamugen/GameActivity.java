@@ -53,7 +53,7 @@ public class GameActivity extends Activity {
       LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setGravity(Gravity.CENTER);layout.setPadding(24,16,24,8);
       ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setAdjustViewBounds(true);image.setMaxWidth(520);image.setMaxHeight(520);
       layout.addView(image,new LinearLayout.LayoutParams(520,520));
-      TextView info=new TextView(this);info.setText("Scanne ce QR code avec l’iPhone, ou saisis l’adresse :\\n"+url+"\\n\\nL’iPhone et le téléviseur doivent être sur le même réseau Wi-Fi ou point d’accès.");
+      TextView info=new TextView(this);info.setText("Scanne ce QR code avec l’iPhone, ou saisis l’adresse :\n"+url+"\n\nL’iPhone et le téléviseur doivent être sur le même réseau Wi-Fi ou point d’accès.");
       info.setTextColor(0xffeeeeee);info.setTextSize(16);info.setGravity(Gravity.CENTER);info.setPadding(8,16,8,8);layout.addView(info);
       new AlertDialog.Builder(this).setTitle("Connecter l’iPhone — Safari").setView(layout).setPositiveButton("OK",null).show();
     }catch(Exception e){
