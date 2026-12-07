@@ -74,3 +74,10 @@ Ne pas annoncer une compatibilité complète avant les essais sur les appareils 
 - CHANO OUYA présente les applications Android installées et lançables, afin d'ouvrir les jeux OUYA/Android compatibles après installation. Cela ne constitue pas une émulation de la console OUYA ni de ses services propriétaires.
 - À faire ensuite : passerelle sécurisée pour importer les dossiers MUGEN vers l'espace de contenu IKEMEN, relier les sauvegardes, tester deux manettes physiques et vérifier le fonctionnement sur plusieurs téléviseurs.
 - La manette Safari CHANO n'est pas encore connectée à l'entrée du moteur IKEMEN. Le multijoueur du moteur dépend des périphériques pris en charge par IKEMEN/SDL.
+
+
+## Passerelle de contenu MUGEN — ajout du 7 décembre 2026
+- Dans la bibliothèque CHANO MUGEN, l'action « Copier un dossier vers le stockage partagé IKEMEN » permet de choisir un dossier MUGEN déjà importé, puis un emplacement de destination Android.
+- Le contenu est copié récursivement en conservant les sous-dossiers. Garde-fous : profondeur maximale 16, 5 000 éléments et 512 Mo copiés.
+- Après la copie, ouvre IKEMEN GO et choisis le dossier CHANO_MUGEN créé dans son sélecteur de dossier. Cette étape est nécessaire : CHANO ne peut pas écrire directement dans le stockage privé d'une autre application.
+- La conversion d'URI en chemin local dépend du fournisseur de documents Android du téléviseur. Cette passerelle est compilable, mais son fonctionnement doit être vérifié sur l'appareil cible et avec un vrai pack MUGEN.
