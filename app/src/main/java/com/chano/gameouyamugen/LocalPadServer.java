@@ -116,7 +116,7 @@ public final class LocalPadServer {
     String head="HTTP/1.1 "+status+" OK\r\nContent-Type: "+type+"\r\nContent-Length: "+data.length+"\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
     out.write(head.getBytes(StandardCharsets.UTF_8));out.write(data);out.flush();
   }
-  private String findIp(){
+  public static String findIp(){
     try{
       for(NetworkInterface ni:Collections.list(NetworkInterface.getNetworkInterfaces())){
         if(!ni.isUp()||ni.isLoopback())continue;
