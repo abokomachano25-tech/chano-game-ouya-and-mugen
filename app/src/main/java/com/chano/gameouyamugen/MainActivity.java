@@ -288,15 +288,18 @@ public class MainActivity extends Activity {
   void gameDetails(String id){
     JSONArray a=libraryData();int index=-1;JSONObject item=null;
     for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&id.equals(o.optString("id"))){index=i;item=o;break;}}
-    if(item==null)return;final int selected=index;String uri=item.optString("uri","");
-    String info="Catégorie : "+item.optString("kind")+"\nFichier : "+(item.optString("fileName").isEmpty()?"Aucun":"Associé")+"\n\nLe jeu est enregistré dans la bibliothèque. Le lancement direct attend l'intégration d'un moteur compatible.";
-    AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(item.optString("title")).setMessage(info).setPositiveButton("OK",null)
+    if(item==null)return;
+    final int selected=index;final JSONObject selectedItem=item;String uri=item.optString("uri","");
+    String info="Catégorie : "+item.optString("kind")+"\nFichier : "+(item.optString("fileName").isEmpty()?"Aucun":"Associé");
+    if(!item.optString("extractedPath").isEmpty())info+="\nDossier extrait : "+item.optString("extractedPath");
+    info+="\n\nLe jeu est enregistré dans la bibliothèque. Son exécution dépend d'un moteur compatible.";
+    AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(item.optString("title")).setMessage(info).setPositiveButton("Fermer",null)
       .setNeutralButton("Supprimer",(d,w)->{JSONArray n=new JSONArray();for(int i=0;i<a.length();i++)if(i!=selected)n.put(a.opt(i));saveLibrary(n);library();});
-    if(item.optString("kind").equals("Dossier de contenu MUGEN"))b.setNegativeButton("Analyser dossier",(d,w)->scanMugenFolder(Uri.parse(uri)));
     if(!uri.isEmpty()){
       String lower=item.optString("fileName","").toLowerCase();
-      if(lower.endsWith(".zip"))b.setNeutralButton("Extraire ZIP",(d,w)->extractZip(Uri.parse(uri),item.optString("fileName","archive.zip"),id));
-      if(lower.endsWith(".apk"))b.setNegativeButton("Installer l'APK",(d,w)->{
+      if(item.optString("kind").equals("Dossier de contenu MUGEN"))b.setNegativeButton("Analyser dossier",(d,w)->scanMugenFolder(Uri.parse(uri)));
+      else if(lower.endsWith(".zip"))b.setNegativeButton("Extraire ZIP",(d,w)->extractZip(Uri.parse(uri),selectedItem.optString("fileName","archive.zip"),id));
+      else if(lower.endsWith(".apk"))b.setNegativeButton("Installer l'APK",(d,w)->{
         try{Intent install=new Intent(Intent.ACTION_VIEW);install.setDataAndType(Uri.parse(uri),"application/vnd.android.package-archive");install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(install);}
         catch(Exception e){new AlertDialog.Builder(this).setMessage("Impossible d'ouvrir l'installateur Android. Vérifiez la compatibilité du fichier et les autorisations d'installation de cette application.").setPositiveButton("OK",null).show();}
       });
