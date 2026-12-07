@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
     button("CONFIGURER LES MANETTES",this::controllerConfig);
     button("SAUVEGARDES ET STATISTIQUES",this::showStats);
     button("PARAMÈTRES GRAPHIQUES",this::graphics);button("PARAMÈTRES AUDIO",this::audio);
-    button("COMMANDES",()->new AlertDialog.Builder(this).setTitle("Commandes").setMessage("Manette : stick ou croix pour bouger. A : action / coup rapide. X : coup puissant. B : défense. START ou MENU : pause.\nClavier : WASD + J/K pour le joueur 1 ; flèches + pavé numérique 1/2 pour le joueur 2.").setPositiveButton("OK",null).show());
+    button("COMMANDES",()->new AlertDialog.Builder(this).setTitle("Commandes").setMessage("Manette : stick ou croix pour bouger. A : action / coup rapide. X : coup puissant. B : défense. START ou MENU : pause.\nClavier : WASD + J/K pour le joueur 1 ; flèches + pavé numérique 1/3 pour le joueur 2.").setPositiveButton("OK",null).show());
     button("RETOUR À L'ACCUEIL",this::home);
   }
   void controllerConfig(){
@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
   String deviceName(int id){if(id<0)return "Automatique";InputDevice d=InputDevice.getDevice(id);return d==null?"Manette non connectée (ID "+id+")":d.getName()+" (ID "+id+")";}
   void play(boolean two){
     Intent i=new Intent(this,GameActivity.class);i.putExtra("module",module);i.putExtra("twoPlayers",two);
-    i.putExtra("pad1",prefs().getInt("pad1",-1));i.putExtra("pad2",prefs().getInt("pad2",-1));startActivity(i);
+    i.putExtra("pad1",prefs().getInt("pad1",-1));i.putExtra("pad2",prefs().getInt("pad2",-1));i.putExtra("quality",prefs().getInt("quality",1));i.putExtra("muted",prefs().getBoolean("muted",false));startActivity(i);
   }
   void showStats(){
     SharedPreferences p=prefs();String s="Parties terminées : "+p.getInt("rounds",0)+"\nVictoires joueur 1 : "+p.getInt("wins1",0)+"\nVictoires joueur 2 : "+p.getInt("wins2",0)+"\nMeilleur score arcade : "+p.getInt("bestScore",0);
