@@ -43,8 +43,8 @@ public final class LocalPadServer {
     "['pointerup','pointercancel','pointerleave'].forEach(t=>e.addEventListener(t,v=>{v.preventDefault();if(e.classList.contains('on')){e.classList.remove('on');send(e.dataset.b,0)}}))});" +
     "window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});</script></body></html>";
 
-  private final ConcurrentHashMap<Integer,Set<String>> pressed=new ConcurrentHashMap<>();
-  private volatile boolean running=false;
+  private final String page;\n  private final ConcurrentHashMap<Integer,Set<String>> pressed=new ConcurrentHashMap<>();
+  public LocalPadServer(String module){\n    boolean mugen=\"mugen\".equals(module);\n    page=mugen?PAGE:PAGE.replace(\"data-b='triangle'>△\",\"data-b='y'>Y\").replace(\"data-b='circle'>○\",\"data-b='b'>B\").replace(\"data-b='square'>□\",\"data-b='x'>X\").replace(\"data-b='cross'>×\",\"data-b='a'>A\").replace(\"Commandes PlayStation pour CHANO MUGEN. Carré : coup rapide • Triangle : coup puissant • Rond : défense • Croix : action.\",\"Commandes style OUYA pour CHANO OUYA. A : action • X : action secondaire • B : défense.\");\n  }\n  private volatile boolean running=false;
   private ServerSocket server;
   private Thread worker;
   private volatile String ip="";
@@ -89,7 +89,7 @@ public final class LocalPadServer {
       if(path.startsWith("/input?")){update(path.substring(path.indexOf('?')+1));body="OK";respond(s,200,"text/plain; charset=utf-8",body);}
       else if(path.startsWith("/release?")){int player=parseInt(param(path,"p"),1);pressed.remove(player);respond(s,200,"text/plain; charset=utf-8","OK");}
       else if(path.equals("/health")){respond(s,200,"text/plain; charset=utf-8","OK");}
-      else respond(s,200,"text/html; charset=utf-8",PAGE);
+      else respond(s,200,"text/html; charset=utf-8",page);
     }catch(Exception ignored){}
   }
   private void update(String query){
