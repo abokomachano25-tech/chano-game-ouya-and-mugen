@@ -2,6 +2,7 @@
 
 ## Réalisé
 - Bibliothèque locale séparée pour CHANO OUYA et CHANO MUGEN : ajout de fiches, import via le sélecteur Android, catégories, ouverture du fichier avec une application compatible et suppression des entrées.
+- Aide intégrée sur les familles de formats : APK et données Android/OUYA ; archives ZIP/7Z/RAR et dossiers de contenu MUGEN ; autres fichiers peuvent être référencés, selon les limites du moteur.
 - Les références de fichiers sont conservées dans les préférences propres à chaque module.
 - Application Android TV en français avec deux modules séparés.
 - Prototype arcade CHANO OUYA : arène, IA simple, bonus à collecter et mode deux joueurs.
@@ -24,6 +25,7 @@ Le serveur écoute sur le port local 8765 pendant la partie. Il est destiné à 
 
 ## Limites et étapes restantes
 - Les jeux intégrés sont des prototypes CHANO originaux, pas des émulateurs complets de la console OUYA ni le moteur officiel MUGEN.
+- La bibliothèque accepte la sélection de nombreux types de fichiers, mais cela ne garantit pas leur exécution. Les APK, archives, dossiers et fichiers PC nécessitent chacun un traitement adapté ; les EXE Windows ne s'exécutent pas directement sur Android.
 - La bibliothèque sait enregistrer les fichiers sélectionnés, mais elle ne lance pas encore directement les jeux importés. L'exécution OUYA/MUGEN nécessite l'intégration d'un moteur compatible.
 - Les fichiers importés doivent provenir de sources légales ; aucun jeu commercial ni BIOS n'est fourni.
 - Les tests réels de Safari, des manettes USB/Bluetooth et du mode deux joueurs restent à effectuer sur les appareils cibles.
