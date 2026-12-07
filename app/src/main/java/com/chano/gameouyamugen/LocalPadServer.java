@@ -34,8 +34,8 @@ public final class LocalPadServer {
     "<div class='actions'><button class='btn' data-b='triangle'>△</button><button class='btn' data-b='circle'>○</button><button class='btn' data-b='square'>□</button><button class='btn' data-b='cross'>×</button></div></main>" +
     "<div class='shoulders'><button class='btn' data-b='l1'>L1</button><button class='btn' data-b='l2'>L2</button><button class='btn' data-b='r2'>R2</button><button class='btn' data-b='r1'>R1</button></div>" +
     "<div class='system'><button class='btn' data-b='select'>SELECT</button><button class='btn' data-b='start'>START</button></div>" +
-    "<footer>Commandes PlayStation pour CHANO MUGEN. Carré : coup rapide • Triangle : coup puissant • Rond : défense • Croix : action. Gardez Safari ouvert.</footer>" +
-    "<script>let player=1;function send(b,v){fetch('/input?p='+player+'&b='+b+'&v='+v,{cache:'no-store'}).catch(()=>{})}" +
+    "<footer>Manette CHANO MUGEN. Si IKEMEN GO est ouvert, les touches sont transmises au moteur sur le réseau local. Gardez Safari ouvert.</footer>" +
+    "<script>let player=1;function send(b,v){fetch('/input?p='+player+'&b='+b+'&v='+v,{cache:'no-store'}).catch(()=>{});fetch('http://'+location.hostname+':8766/pad?p='+player+'&b='+encodeURIComponent(b)+'&v='+v,{mode:'no-cors',cache:'no-store'}).catch(()=>{})}" +
     "function release(){document.querySelectorAll('.btn').forEach(e=>{if(e.classList.contains('on')){send(e.dataset.b,0);e.classList.remove('on')}})}" +
     "document.getElementById('p1').onclick=()=>choose(1);document.getElementById('p2').onclick=()=>choose(2);" +
     "function choose(n){release();player=n;document.getElementById('p1').classList.toggle('sel',n===1);document.getElementById('p2').classList.toggle('sel',n===2)}" +
