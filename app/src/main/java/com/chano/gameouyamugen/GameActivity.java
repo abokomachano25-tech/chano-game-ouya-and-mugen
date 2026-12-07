@@ -1,122 +1,233 @@
 package com.chano.gameouyamugen;
+
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Color;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.view.View;
 import android.view.KeyEvent;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.content.Context;
+import android.view.WindowManager;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
 public class GameActivity extends Activity {
   GameView game;
+  boolean statsSaved=false;
   @Override public void onCreate(Bundle b) {
     super.onCreate(b);
-    getWindow().getDecorView().setSystemUiVisibility(5894 | 1024 | 512);
-    game = new GameView(this, getIntent().getStringExtra("module"), getIntent().getBooleanExtra("twoPlayers", false));
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);
+    game=new GameView(this,getIntent().getStringExtra("module"),getIntent().getBooleanExtra("twoPlayers",false),getIntent().getIntExtra("pad1",-1),getIntent().getIntExtra("pad2",-1));
     setContentView(game);
   }
-  @Override public boolean onKeyDown(int k, KeyEvent e) {
-    if (k == KeyEvent.KEYCODE_BACK) { finish(); return true; }
-    return game.key(k,e,true) || super.onKeyDown(k,e);
+  @Override public boolean onKeyDown(int k,KeyEvent e) {
+    if(k==KeyEvent.KEYCODE_BACK){finish();return true;}
+    return game.key(k,e,true)||super.onKeyDown(k,e);
   }
-  @Override public boolean onKeyUp(int k, KeyEvent e) { return game.key(k,e,false) || super.onKeyUp(k,e); }
-  @Override public boolean onGenericMotionEvent(MotionEvent e) { return game.motion(e) || super.onGenericMotionEvent(e); }
+  @Override public boolean onKeyUp(int k,KeyEvent e){return game.key(k,e,false)||super.onKeyUp(k,e);}
+  @Override public boolean onGenericMotionEvent(MotionEvent e){return game.motion(e)||super.onGenericMotionEvent(e);}
+  @Override protected void onDestroy(){
+    if(game!=null&&!statsSaved){
+      SharedPreferences p=getSharedPreferences("chano_"+game.module,MODE_PRIVATE);
+      int best=p.getInt("bestScore",0);
+      int earned=(int)Math.max(game.score1,game.score2);
+      if(earned>best)p.edit().putInt("bestScore",earned).apply();
+      if(game.module.equals("mugen")&&game.finished){
+        SharedPreferences.Editor ed=p.edit().putInt("rounds",p.getInt("rounds",0)+1);
+        if(game.h1<=0)ed.putInt("wins2",p.getInt("wins2",0)+1);
+        else if(game.h2<=0)ed.putInt("wins1",p.getInt("wins1",0)+1);
+        ed.apply();
+      }
+      statsSaved=true;
+    }
+    super.onDestroy();
+  }
 
   static class GameView extends View {
-    final Paint p = new Paint(3);
+    final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     final String module;
     final boolean two;
-    final Set<Integer> one = new HashSet<>(), twoKeys = new HashSet<>();
-    final float[] axes = new float[4];
-    float x1=260,y1=360,x2=1020,y2=360,h1=100,h2=100,score=0;
-    boolean pause=false, finished=false;
+    final int assigned1,assigned2;
+    final Set<Integer> keys1=new HashSet<>(),keys2=new HashSet<>();
+    final float[][] axes=new float[3][2];
+    float x1=250,y1=370,x2=1030,y2=370;
+    float h1=100,h2=100,score1=0,score2=0;
+    float coinX=640,coinY=350,attack1=0,attack2=0,elapsed=0;
+    boolean pause=false,finished=false,running=true;
     long last=System.nanoTime();
-    GameView(Context c,String m,boolean t) { super(c); module=m==null?"ouya":m; two=t; setFocusable(true); }
-    boolean key(int k,KeyEvent e,boolean pressed) {
-      boolean pad=e.getDevice()!=null && (e.getSource()&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0;
-      int slot=pad?padSlot(e.getDeviceId()):((k>=KeyEvent.KEYCODE_DPAD_UP&&k<=KeyEvent.KEYCODE_DPAD_RIGHT)||k>=KeyEvent.KEYCODE_NUMPAD_0?1:0);
-      Set<Integer> s=slot==1?twoKeys:one;
-      if(pressed)s.add(k);else s.remove(k);
-      if(pressed&&k==KeyEvent.KEYCODE_MENU){pause=!pause;return true;}
-      if(pressed&&k==KeyEvent.KEYCODE_ENTER&&finished){reset();return true;}
-      return true;
+    GameView(Context c,String m,boolean t,int p1,int p2){
+      super(c);module=m==null?"ouya":m;two=t;assigned1=p1;assigned2=p2;
+      setFocusable(true);setFocusableInTouchMode(true);
+      setLayerType(View.LAYER_TYPE_SOFTWARE,null);
     }
-    int padSlot(int id) {
-      int n=0;
-      for(int v:InputDevice.getDeviceIds()) {
-        InputDevice d=InputDevice.getDevice(v);
-        if(d!=null&&(d.getSources()&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0) {
-          if(v==id)return n; n++;
-        }
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();running=true;postInvalidateOnAnimation();}
+    @Override protected void onDetachedFromWindow(){running=false;super.onDetachedFromWindow();}
+    ArrayList<Integer> padIds(){
+      ArrayList<Integer> ids=new ArrayList<>();
+      for(int id:InputDevice.getDeviceIds()){
+        InputDevice d=InputDevice.getDevice(id);
+        if(d!=null&&(d.getSources()&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0)ids.add(id);
       }
-      return 0;
+      Collections.sort(ids);return ids;
     }
-    boolean motion(MotionEvent e) {
+    int playerForDevice(int id){
+      if(assigned1==id)return 1;if(assigned2==id)return 2;
+      ArrayList<Integer> ids=padIds();
+      if(assigned1<0&&ids.size()>0&&ids.get(0)==id)return 1;
+      if(assigned2<0){
+        int index=assigned1>=0?0:1;
+        if(ids.size()>index&&ids.get(index)==id)return 2;
+      }
+      if(assigned1<0&&assigned2>=0&&ids.size()>0&&ids.get(0)==id)return 1;
+      return ids.indexOf(id)==0?1:2;
+    }
+    int playerForKey(int k,KeyEvent e){
+      if(e.getDevice()!=null&&(e.getSource()&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0)return playerForDevice(e.getDeviceId());
+      if(k==KeyEvent.KEYCODE_DPAD_LEFT||k==KeyEvent.KEYCODE_DPAD_RIGHT||k==KeyEvent.KEYCODE_DPAD_UP||k==KeyEvent.KEYCODE_DPAD_DOWN||
+         (k>=KeyEvent.KEYCODE_NUMPAD_0&&k<=KeyEvent.KEYCODE_NUMPAD_9))return 2;
+      return 1;
+    }
+    boolean key(int k,KeyEvent e,boolean pressed){
+      if(pressed&&(k==KeyEvent.KEYCODE_MENU||k==KeyEvent.KEYCODE_BUTTON_START)){pause=!pause;invalidate();return true;}
+      int player=playerForKey(k,e);
+      Set<Integer> set=player==2?keys2:keys1;
+      if(pressed)set.add(k);else set.remove(k);
+      if(pressed&&finished&&(k==KeyEvent.KEYCODE_ENTER||k==KeyEvent.KEYCODE_BUTTON_A)){reset();return true;}
+      return isControl(k);
+    }
+    boolean isControl(int k){
+      return (k>=KeyEvent.KEYCODE_DPAD_UP&&k<=KeyEvent.KEYCODE_DPAD_RIGHT)||
+        (k>=KeyEvent.KEYCODE_A&&k<=KeyEvent.KEYCODE_Z)||
+        (k>=KeyEvent.KEYCODE_NUMPAD_0&&k<=KeyEvent.KEYCODE_NUMPAD_9)||
+        (k>=KeyEvent.KEYCODE_BUTTON_A&&k<=KeyEvent.KEYCODE_BUTTON_MODE)||
+        k==KeyEvent.KEYCODE_MENU||k==KeyEvent.KEYCODE_ENTER;
+    }
+    boolean motion(MotionEvent e){
       if((e.getSource()&InputDevice.SOURCE_JOYSTICK)==0)return false;
-      int slot=padSlot(e.getDeviceId()); if(slot>1)return false;
-      axes[slot*2]=e.getAxisValue(MotionEvent.AXIS_X);
-      axes[slot*2+1]=e.getAxisValue(MotionEvent.AXIS_Y); return true;
+      int player=playerForDevice(e.getDeviceId());
+      if(player<1||player>2)return false;
+      int i=player;
+      float x=e.getAxisValue(MotionEvent.AXIS_X),y=e.getAxisValue(MotionEvent.AXIS_Y);
+      if(Math.abs(x)<.18f)x=e.getAxisValue(MotionEvent.AXIS_HAT_X);
+      if(Math.abs(y)<.18f)y=e.getAxisValue(MotionEvent.AXIS_HAT_Y);
+      axes[i][0]=Math.abs(x)<.18f?0:x;axes[i][1]=Math.abs(y)<.18f?0:y;
+      invalidate();return true;
     }
-    boolean down(int player,int k){return (player==1?one:twoKeys).contains(k);}
-    float axis(int slot,int neg,int pos) {
-      float a=axes[slot]; if(Math.abs(a)>.25f)return a;
-      int pl=slot<2?1:2;
-      return (down(pl,pos)?1:0)-(down(pl,neg)?1:0);
+    boolean down(int player,int... codes){
+      Set<Integer>s=player==2?keys2:keys1;
+      for(int k:codes)if(s.contains(k))return true;return false;
     }
-    void reset(){x1=260;y1=360;x2=1020;y2=360;h1=h2=100;score=0;finished=false;pause=false;}
+    float moveX(int player){
+      float a=axes[player][0];if(Math.abs(a)>.18f)return a;
+      if(player==1)return (down(1,KeyEvent.KEYCODE_D,KeyEvent.KEYCODE_DPAD_RIGHT)?1:0)-(down(1,KeyEvent.KEYCODE_A,KeyEvent.KEYCODE_DPAD_LEFT)?1:0);
+      return (down(2,KeyEvent.KEYCODE_NUMPAD_6,KeyEvent.KEYCODE_DPAD_RIGHT)?1:0)-(down(2,KeyEvent.KEYCODE_NUMPAD_4,KeyEvent.KEYCODE_DPAD_LEFT)?1:0);
+    }
+    float moveY(int player){
+      float a=axes[player][1];if(Math.abs(a)>.18f)return a;
+      if(player==1)return (down(1,KeyEvent.KEYCODE_S,KeyEvent.KEYCODE_DPAD_DOWN)?1:0)-(down(1,KeyEvent.KEYCODE_W,KeyEvent.KEYCODE_DPAD_UP)?1:0);
+      return (down(2,KeyEvent.KEYCODE_NUMPAD_2,KeyEvent.KEYCODE_DPAD_DOWN)?1:0)-(down(2,KeyEvent.KEYCODE_NUMPAD_8,KeyEvent.KEYCODE_DPAD_UP)?1:0);
+    }
+    boolean quick(int player){return player==1?down(1,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_J):down(2,KeyEvent.KEYCODE_BUTTON_A,KeyEvent.KEYCODE_NUMPAD_1);}
+    boolean strong(int player){return player==1?down(1,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_K):down(2,KeyEvent.KEYCODE_BUTTON_X,KeyEvent.KEYCODE_NUMPAD_3);}
+    boolean guard(int player){return player==1?down(1,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_BUTTON_L1):down(2,KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_NUMPAD_5);}
+    void reset(){x1=250;y1=370;x2=1030;y2=370;h1=h2=100;score1=score2=0;attack1=attack2=0;elapsed=0;finished=false;pause=false;coinX=640;coinY=350;last=System.nanoTime();}
     float clamp(float v,float lo,float hi){return Math.max(lo,Math.min(hi,v));}
-    @Override protected void onDraw(Canvas c) {
-      super.onDraw(c); c.save(); c.scale(getWidth()/1280f,getHeight()/720f);
-      long now=System.nanoTime(); float dt=Math.min(.04f,(now-last)/1e9f);last=now;
+    @Override protected void onDraw(Canvas c){
+      super.onDraw(c);c.save();c.scale(getWidth()/1280f,getHeight()/720f);
+      long now=System.nanoTime();float dt=Math.min(.04f,(now-last)/1_000_000_000f);last=now;
       if(!pause&&!finished)update(dt);
+      background(c);if(module.equals("mugen"))drawFight(c);else drawArcade(c);hud(c);
+      c.restore();if(running)postInvalidateOnAnimation();
+    }
+    void update(float dt){
+      elapsed+=dt;attack1=Math.max(0,attack1-dt);attack2=Math.max(0,attack2-dt);
+      if(module.equals("mugen"))updateFight(dt);else updateArcade(dt);
+    }
+    void updateFight(float dt){
+      float dx=moveX(1),dy=moveY(1),ex=moveX(2),ey=moveY(2);
+      x1=clamp(x1+dx*320*dt,85,1195);y1=clamp(y1+dy*210*dt,310,545);
+      if(two){x2=clamp(x2+ex*320*dt,85,1195);y2=clamp(y2+ey*210*dt,310,545);}
+      else{
+        float delta=x1-x2;x2=clamp(x2+Math.signum(delta)*125*dt,85,1195);
+        y2=clamp(y2+Math.signum(y1-y2)*70*dt,310,545);
+      }
+      if(quick(1)&&attack1<=0&&Math.abs(x1-x2)<150){h2-=guard(2)?5:12;attack1=.42f;}
+      if(strong(1)&&attack1<=0&&Math.abs(x1-x2)<185){h2-=guard(2)?10:23;attack1=.72f;}
+      if(two&&quick(2)&&attack2<=0&&Math.abs(x1-x2)<150){h1-=guard(1)?5:12;attack2=.42f;}
+      if(two&&strong(2)&&attack2<=0&&Math.abs(x1-x2)<185){h1-=guard(1)?10:23;attack2=.72f;}
+      if(!two&&attack2<=0&&Math.abs(x1-x2)<135){h1-=guard(1)?1:5;attack2=.85f;}
+      h1=Math.max(0,h1);h2=Math.max(0,h2);
+      if(h1<=0||h2<=0)finished=true;
+    }
+    void updateArcade(float dt){
+      x1=clamp(x1+moveX(1)*300*dt,55,1225);y1=clamp(y1+moveY(1)*300*dt,105,655);
+      if(two){x2=clamp(x2+moveX(2)*300*dt,55,1225);y2=clamp(y2+moveY(2)*300*dt,105,655);}
+      else{
+        float vx=x1-x2,vy=y1-y2,d=(float)Math.hypot(vx,vy);
+        if(d>1){x2=clamp(x2+vx/d*105*dt,55,1225);y2=clamp(y2+vy/d*105*dt,105,655);}
+      }
+      if(distance(x1,y1,coinX,coinY)<48){score1+=10;newCoin();}
+      if(two&&distance(x2,y2,coinX,coinY)<48){score2+=10;newCoin();}
+      if(!two&&distance(x2,y2,coinX,coinY)<48){score2+=5;newCoin();}
+      if(quick(1)&&distance(x1,y1,x2,y2)<105)score1+=dt*3;
+      if(two&&quick(2)&&distance(x1,y1,x2,y2)<105)score2+=dt*3;
+    }
+    void newCoin(){coinX=120+(float)Math.random()*1040;coinY=150+(float)Math.random()*480;}
+    float distance(float a,float b,float x,float y){return (float)Math.hypot(a-x,b-y);}
+    void background(Canvas c){
       c.drawColor(0xff080d1d);p.setColor(0xff26365f);p.setStrokeWidth(1);
       for(int x=0;x<1280;x+=64)c.drawLine(x,0,x,720,p);
       for(int y=0;y<720;y+=64)c.drawLine(0,y,1280,y,p);
-      if(module.equals("mugen"))drawFight(c);else drawArcade(c);
-      hud(c);c.restore();postInvalidateOnAnimation();
     }
-    void update(float dt) {
-      float dx=axis(0,KeyEvent.KEYCODE_A,KeyEvent.KEYCODE_D),dy=axis(1,KeyEvent.KEYCODE_W,KeyEvent.KEYCODE_S);
-      float ex=axis(2,KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT),ey=axis(3,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN);
-      if(module.equals("mugen")) {
-        x1=clamp(x1+dx*300*dt,80,1200);x2=two?clamp(x2+ex*300*dt,80,1200):clamp(x2+(x1>x2?-1:1)*110*dt,80,1200);
-        if(down(1,KeyEvent.KEYCODE_BUTTON_A)||down(1,KeyEvent.KEYCODE_K))if(Math.abs(x1-x2)<145)h2-=dt*90;
-        if(down(1,KeyEvent.KEYCODE_BUTTON_X)||down(1,KeyEvent.KEYCODE_J))if(Math.abs(x1-x2)<175)h2-=dt*115;
-        if(two&&down(2,KeyEvent.KEYCODE_BUTTON_A))if(Math.abs(x1-x2)<145)h1-=dt*90;
-        if(!two&&Math.abs(x1-x2)<130)h1-=dt*8;
-        if(h1<=0||h2<=0)finished=true;
-      } else {
-        x1=clamp(x1+dx*280*dt,50,1230);y1=clamp(y1+dy*280*dt,100,650);
-        if(two){x2=clamp(x2+ex*280*dt,50,1230);y2=clamp(y2+ey*280*dt,100,650);}
-        else {float vx=x1-x2,vy=y1-y2,d=(float)Math.hypot(vx,vy);if(d>1){x2+=vx/d*100*dt;y2+=vy/d*100*dt;}}
-        if(down(1,KeyEvent.KEYCODE_BUTTON_A)||down(1,KeyEvent.KEYCODE_K))if(Math.hypot(x1-x2,y1-y2)<100)score+=dt*10;
-        if(two&&down(2,KeyEvent.KEYCODE_BUTTON_A))if(Math.hypot(x1-x2,y1-y2)<100)score+=dt*10;
-      }
-    }
-    void drawArcade(Canvas c) {
-      p.setColor(0xff1c2c58);c.drawRoundRect(70,100,1210,650,30,30,p);
+    void drawArcade(Canvas c){
+      p.setColor(0xff1c2c58);p.setStyle(Paint.Style.FILL);c.drawRoundRect(new RectF(45,90,1235,675),28,28,p);
+      p.setColor(0xff4c67a8);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);c.drawRoundRect(new RectF(45,90,1235,675),28,28,p);p.setStyle(Paint.Style.FILL);
+      p.setColor(0xffffd34e);p.setShadowLayer(24,0,0,0xffffc928);c.drawCircle(coinX,coinY,18,p);p.clearShadowLayer();
       orb(c,x1,y1,0xffff8a24);orb(c,x2,y2,0xff38c9ff);
-      p.setColor(Color.WHITE);p.setTextSize(32);c.drawText("ARENE NEON",500,80,p);
+      label(c,"ARENE NEON",520,75,30,Color.WHITE);
     }
-    void drawFight(Canvas c) {
-      p.setColor(0xff253252);c.drawRect(45,170,1235,620,p);p.setColor(0xff455b85);c.drawRect(45,560,1235,620,p);
-      fighter(c,x1,0xffff8a24);fighter(c,x2,0xffb56bff);
-      p.setColor(Color.WHITE);p.setTextSize(32);c.drawText("CHANO COMBAT",490,120,p);
+    void orb(Canvas c,float x,float y,int color){
+      p.setColor(color);p.setShadowLayer(22,0,0,color);c.drawCircle(x,y,29,p);p.clearShadowLayer();
+      p.setColor(Color.WHITE);p.setStrokeWidth(4);c.drawCircle(x,y,11,p);
     }
-    void orb(Canvas c,float x,float y,int color){p.setColor(color);p.setShadowLayer(18,0,0,color);c.drawCircle(x,y,28,p);p.clearShadowLayer();}
-    void fighter(Canvas c,float x,int color){p.setColor(color);p.setShadowLayer(14,0,0,color);c.drawCircle(x,400,30,p);c.drawRoundRect(x-34,430,x+34,535,18,18,p);p.clearShadowLayer();p.setStrokeWidth(16);c.drawLine(x-18,525,x-34,590,p);c.drawLine(x+18,525,x+34,590,p);}
-    void hud(Canvas c) {
-      p.setColor(0xff121c34);c.drawRect(20,15,1260,78,p);
-      p.setColor(0xffff8a24);c.drawRect(90,32,90+4.5f*Math.max(0,h1),55,p);
-      p.setColor(0xff38c9ff);c.drawRect(810,32,810+4.5f*Math.max(0,h2),55,p);
-      p.setColor(Color.WHITE);p.setTextSize(22);c.drawText("J1",35,55,p);c.drawText(two?"J2":"IA",750,55,p);
-      if(module.equals("ouya"))c.drawText("Score : "+(int)score,550,690,p);
-      if(pause||finished){p.setColor(0xee070b18);c.drawRect(280,220,1000,500,p);p.setColor(Color.WHITE);p.setTextSize(40);c.drawText(pause?"PAUSE":"FIN DE PARTIE",450,320,p);p.setTextSize(22);c.drawText("MENU : reprendre  •  ENTRÉE : recommencer",330,400,p);}
+    void drawFight(Canvas c){
+      p.setColor(0xff202b48);c.drawRect(35,155,1245,630,p);
+      p.setColor(0xff34486f);c.drawRect(35,550,1245,630,p);
+      for(int i=0;i<9;i++){p.setColor(i%2==0?0xff29395d:0xff31446e);c.drawRect(55+i*140,260,95+i*140,550,p);}
+      fighter(c,x1,y1,0xffff8a24,true);fighter(c,x2,y2,0xffb56bff,false);
+      label(c,"CHANO COMBAT",500,125,32,Color.WHITE);
+    }
+    void fighter(Canvas c,float x,float y,int color,boolean facing){
+      p.setColor(color);p.setShadowLayer(15,0,0,color);c.drawCircle(x,y-82,29,p);c.drawRoundRect(new RectF(x-31,y-49,x+31,y+30),17,17,p);p.clearShadowLayer();
+      p.setColor(0xfff2d7b5);c.drawCircle(x+(facing?9:-9),y-87,4,p);
+      p.setColor(color);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(15);
+      c.drawLine(x-16,y+20,x-32,y+83,p);c.drawLine(x+16,y+20,x+32,y+83,p);
+      c.drawLine(x+(facing?20:-20),y-35,x+(facing?67:-67),y-12,p);
+      c.drawLine(x+(facing?-20:20),y-34,x+(facing?-48:48),y+3,p);
+    }
+    void label(Canvas c,String s,float x,float y,int size,int color){p.setColor(color);p.setTextSize(size);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));c.drawText(s,x,y,p);}
+    void hud(Canvas c){
+      p.setColor(0xee10182e);c.drawRoundRect(18,14,1262,82,16,16,p);
+      p.setColor(0xff293550);c.drawRoundRect(105,34,545,58,8,8,p);c.drawRoundRect(735,34,1175,58,8,8,p);
+      p.setColor(0xffff8a24);float v1=module.equals("mugen")?h1:100;c.drawRoundRect(105,34,105+440*Math.max(0,v1)/100f,58,8,8,p);
+      p.setColor(0xff38c9ff);float v2=module.equals("mugen")?h2:100;c.drawRoundRect(735,34,735+440*Math.max(0,v2)/100f,58,8,8,p);
+      label(c,"J1",42,56,23,Color.WHITE);label(c,two?"J2":"IA",670,56,23,Color.WHITE);
+      if(module.equals("ouya"))label(c,"Score J1 : "+(int)score1+(two?"     J2 : "+(int)score2:""),450,700,22,Color.WHITE);
+      if(pause||finished){
+        p.setColor(0xee070b18);c.drawRoundRect(260,215,1020,500,22,22,p);
+        label(c,pause?"PAUSE":(h1<=0?"VICTOIRE J2":"VICTOIRE J1"),480,315,42,Color.WHITE);
+        label(c,pause?"START / MENU : reprendre":"ENTRÉE / A : recommencer",365,400,23,0xffffd18a);
+        label(c,"RETOUR : quitter",505,445,20,0xffc8d1e6);
+      }
     }
   }
 }
