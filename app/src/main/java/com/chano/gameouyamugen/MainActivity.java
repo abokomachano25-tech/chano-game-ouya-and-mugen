@@ -91,7 +91,8 @@ public class MainActivity extends Activity {
   static final int PICK_GAME_FILE=731;
   void library(){
     base("BIBLIOTHÈQUE — "+module.toUpperCase());
-    note("Ajoutez vos fichiers de jeux et organisez votre collection. Les fichiers restent sur votre appareil.");
+    note("Importation de nombreux types de fichiers. La possibilité de les lancer dépend du moteur compatible.");
+    button("FORMATS ET COMPATIBILITÉ",this::showFormats);
     button("IMPORTER UN FICHIER",this::pickGameFile);
     button("AJOUTER UNE FICHE DE JEU",()->addGame(null,null));
     JSONArray a=libraryData();
