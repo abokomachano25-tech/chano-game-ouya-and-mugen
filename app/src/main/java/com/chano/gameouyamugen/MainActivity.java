@@ -327,7 +327,7 @@ public class MainActivity extends Activity {
         saveLibrary(data);
       }catch(Exception ignored){}
       final int count=added,total=visited;
-      runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Analyse du dossier").setMessage(count+" fichier(s) ajouté(s).\\\\n"+total+" élément(s) parcouru(s)."+(total>=3000?"\\\\nLimite de sécurité atteinte.":"")).setPositiveButton("Afficher",(d,w)->library()).setNegativeButton("Fermer",null).show());
+      runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Analyse du dossier").setMessage(count+" fichier(s) ajouté(s).\\\n"+total+" élément(s) parcouru(s)."+(total>=3000?"\\\nLimite de sécurité atteinte.":"")).setPositiveButton("Afficher",(d,w)->library()).setNegativeButton("Fermer",null).show());
     }).start();
   }
 
