@@ -39,7 +39,7 @@ jobs:
           fi
           unzip -p "/tmp/$ARCHIVE" "$APK_PATH" > /tmp/ikemen-official.apk
           test -s /tmp/ikemen-official.apk
-          curl --fail --location --retry 3 https://github.com/Jesuszilla/ikemen-droid/archive/refs/heads/main.zip --output /tmp/ikemen-wrapper.zip
+          curl --fail --location --retry 3 https://github.com/Jesuszilla/ikemen-droid/archive/dbc5cfb49b1fed1d4a732ff48b439dd684d54145.zip --output /tmp/ikemen-wrapper.zip
           unzip -q /tmp/ikemen-wrapper.zip -d /tmp
           WRAPPER=/tmp/ikemen-droid-main
           mkdir -p /tmp/ikemen-unpacked
