@@ -182,8 +182,10 @@ public class MainActivity extends Activity {
   }
 
   void extractZip(Uri source,String displayName,String itemId){
+    final String targetModule=module;
+    final SharedPreferences targetPrefs=getSharedPreferences("chano_"+targetModule,MODE_PRIVATE);
+    final File destination=new File(getFilesDir(),"imports/"+targetModule+"/"+safeName(displayName)+"_"+itemId.substring(0,8));
     new Thread(()->{
-      File destination=new File(getFilesDir(),"imports/"+module+"/"+safeName(displayName));
       boolean ok=false;String message="";
       try{
         if(destination.exists())deleteTree(destination);
@@ -198,8 +200,9 @@ public class MainActivity extends Activity {
             File out=new File(destination,entry.getName());
             String rootPath=destination.getCanonicalPath()+File.separator;
             if(!out.getCanonicalPath().startsWith(rootPath))throw new java.io.IOException("Chemin interdit détecté.");
-            if(entry.isDirectory())out.mkdirs();
-            else{
+            if(entry.isDirectory()){
+              if(!out.isDirectory()&&!out.mkdirs())throw new java.io.IOException("Création de dossier impossible.");
+            }else{
               File parent=out.getParentFile();if(parent!=null&&!parent.isDirectory()&&!parent.mkdirs())throw new java.io.IOException("Création de dossier impossible.");
               try(FileOutputStream stream=new FileOutputStream(out)){
                 int n;while((n=zip.read(buffer))!=-1){total+=n;if(total>536870912L)throw new java.io.IOException("Limite de 512 Mo décompressés atteinte.");stream.write(buffer,0,n);}
@@ -209,11 +212,18 @@ public class MainActivity extends Activity {
           }
         }
         ok=true;message="Extraction terminée : "+entries+" élément(s), "+(total/(1024*1024))+" Mo.";
-      }catch(Exception e){message="Extraction interrompue : "+(e.getMessage()==null?"erreur de lecture":e.getMessage());}
+      }catch(Exception e){
+        deleteTree(destination);
+        message="Extraction interrompue : "+(e.getMessage()==null?"erreur de lecture":e.getMessage());
+      }
       final boolean success=ok;final String result=message;final String path=destination.getAbsolutePath();
       runOnUiThread(()->{
-        if(success){JSONArray data=libraryData();for(int i=0;i<data.length();i++){JSONObject item=data.optJSONObject(i);if(item!=null&&itemId.equals(item.optString("id"))){try{item.put("extractedPath",path);item.put("kind","Archive ZIP extraite");}catch(Exception ignored){}break;}}saveLibrary(data);}
-        new AlertDialog.Builder(this).setTitle("Importation ZIP").setMessage(result).setPositiveButton("OK",(d,w)->library()).show();
+        if(success){
+          JSONArray data;try{data=new JSONArray(targetPrefs.getString("library","[]"));}catch(Exception e){data=new JSONArray();}
+          for(int i=0;i<data.length();i++){JSONObject item=data.optJSONObject(i);if(item!=null&&itemId.equals(item.optString("id"))){try{item.put("extractedPath",path);item.put("kind","Archive ZIP extraite");}catch(Exception ignored){}break;}}
+          targetPrefs.edit().putString("library",data.toString()).apply();
+        }
+        new AlertDialog.Builder(this).setTitle("Importation ZIP").setMessage(result).setPositiveButton("OK",(d,w)->{if(targetModule.equals(module))library();}).show();
       });
     }).start();
   }
