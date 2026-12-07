@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
     }).setNegativeButton("Fermer",null).show();
   }
   void ikemenMenu(){
-    final String packageName="org.ikemen_engine.ikemen_go";
+    final String packageName="org.chano.ikemen_go";
     Intent launch=getPackageManager().getLaunchIntentForPackage(packageName);
     if(launch!=null){
       try{startActivity(launch);}catch(Exception e){new AlertDialog.Builder(this).setTitle("IKEMEN GO").setMessage("Le moteur est installé, mais Android n’a pas pu le démarrer. Vérifie la compatibilité graphique de l’appareil.").setPositiveButton("OK",null).show();}
