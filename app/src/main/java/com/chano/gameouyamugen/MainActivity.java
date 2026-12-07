@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
   void base(String title){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(28,24,28,24);root.setBackgroundColor(0xff090d1d);sc.addView(root);setContentView(sc);TextView h=text(title,30,Color.WHITE);h.setGravity(Gravity.CENTER);root.addView(h);TextView sub=text("CHANO GAME OUYA AND MUGEN • Android TV",14,0xffaab5d0);sub.setGravity(Gravity.CENTER);root.addView(sub);}
   void note(String s){root.addView(text(s,16,0xffd0d8ec));}
   void button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(17);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff202b46));b.setOnClickListener(v->r.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,8,0,8);root.addView(b,lp);}
-  void home(){base("CHANO GAME\nOUYA AND MUGEN");note("Deux modules séparés : gestionnaire de jeux Android/OUYA et moteur IKEMEN GO pour les contenus MUGEN compatibles.");button("OUVRIR CHANO OUYA",()->module("ouya"));button("OUVRIR CHANO MUGEN",()->module("mugen"));button("DÉTECTER LES MANETTES",this::showPads);button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);note("Moteurs CHANO originaux en développement. Pas encore d'émulation complète OUYA ou MUGEN.");}
+  void home(){base("CHANO GAME\nOUYA AND MUGEN");note("OUYA : gestion des jeux Android compatibles. MUGEN : moteur IKEMEN GO officiel installé à la demande.");button("OUVRIR CHANO OUYA",()->module("ouya"));button("OUVRIR CHANO MUGEN",()->module("mugen"));button("DÉTECTER LES MANETTES",this::showPads);button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);note("Moteurs CHANO originaux en développement. Pas encore d'émulation complète OUYA ou MUGEN.");}
   ArrayList<InputDevice> gamepads(){
     ArrayList<InputDevice> list=new ArrayList<>();
     for(int id:InputDevice.getDeviceIds()){InputDevice d=InputDevice.getDevice(id);if(d!=null&&(d.getSources()&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0)list.add(d);}
@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
   SharedPreferences prefs(){return getSharedPreferences("chano_"+module,MODE_PRIVATE);}
   void module(String m){
     module=m;boolean o=m.equals("ouya");base(o?"CHANO OUYA":"CHANO MUGEN");
-    note(o?"ARÈNE NÉON : jeu arcade CHANO, déplacement, collecte et esquive. Solo contre IA ou deux joueurs.":"CHANO COMBAT : jeu de combat CHANO, déplacements, attaques et défense. Solo contre IA ou deux joueurs.");
+    note(o?"Gestionnaire de jeux Android/OUYA : installe et lance les applications compatibles. Le prototype arcade CHANO reste disponible.":"Moteur IKEMEN GO : lance le moteur de combat compatible avec les ressources MUGEN. Le prototype CHANO reste disponible séparément.");
     button("JOUER — 1 JOUEUR",()->play(false));button("JOUER — 2 JOUEURS",()->play(true));
     button("CONFIGURER LES MANETTES",this::controllerConfig);
     button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);
