@@ -200,9 +200,9 @@ final class RemotePadServer {
     private void respondHtml(Socket socket, String body) throws Exception {
         byte[] data = body.getBytes(StandardCharsets.UTF_8);
         OutputStream out = socket.getOutputStream();
-        String headers = "HTTP/1.1 200 OK\\r\\nContent-Type: text/html; charset=utf-8\\r\\n"
-                + "Cache-Control: no-store\\r\\nContent-Length: " + data.length
-                + "\\r\\nConnection: close\\r\\n\\r\\n";
+        String headers = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
+                + "Cache-Control: no-store\r\nContent-Length: " + data.length
+                + "\r\nConnection: close\r\n\r\n";
         out.write(headers.getBytes(StandardCharsets.UTF_8));
         out.write(data);
         out.flush();
