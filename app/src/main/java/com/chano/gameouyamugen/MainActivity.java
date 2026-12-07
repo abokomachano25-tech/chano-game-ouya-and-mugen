@@ -57,16 +57,16 @@ public class MainActivity extends Activity {
   void showPads(){new AlertDialog.Builder(this).setTitle("Manettes USB / Bluetooth").setMessage(pads()).setPositiveButton("OK",null).show();}
   void deviceInfo(){
     StringBuilder s=new StringBuilder();
-    s.append("Appareil : ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\\n");
-    s.append("Version Android : ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\\n");
+    s.append("Appareil : ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
+    s.append("Version Android : ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
     s.append("Architecture : ");
     if(Build.SUPPORTED_ABIS!=null)for(int i=0;i<Build.SUPPORTED_ABIS.length;i++){if(i>0)s.append(", ");s.append(Build.SUPPORTED_ABIS[i]);}
-    s.append("\\nTélévision Android : ").append(getPackageManager().hasSystemFeature("android.software.leanback")?"Oui":"Non détectée");
-    s.append("\\nManette matérielle : ").append(getPackageManager().hasSystemFeature("android.hardware.gamepad")||getPackageManager().hasSystemFeature("android.hardware.joystick")?"Oui":"Non détectée");
-    try{ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);s.append("\\nRAM totale : ").append(mi.totalMem/(1024L*1024L)).append(" Mo");s.append("\\nRAM disponible : ").append(mi.availMem/(1024L*1024L)).append(" Mo");}catch(Exception ignored){}
-    try{StatFs fs=new StatFs(Environment.getDataDirectory().getPath());s.append("\\nStockage libre : ").append((fs.getAvailableBytes()/(1024L*1024L*1024L))).append(" Go");}catch(Exception ignored){}
-    try{s.append("\\nVersion CHANO : ").append(getPackageManager().getPackageInfo(getPackageName(),0).versionName);}catch(Exception ignored){}
-    s.append("\\n\\nCes informations aident à évaluer la compatibilité. Elles ne garantissent pas que tous les jeux OUYA ou MUGEN fonctionneront.");
+    s.append("\nTélévision Android : ").append(getPackageManager().hasSystemFeature("android.software.leanback")?"Oui":"Non détectée");
+    s.append("\nManette matérielle : ").append(getPackageManager().hasSystemFeature("android.hardware.gamepad")||getPackageManager().hasSystemFeature("android.hardware.joystick")?"Oui":"Non détectée");
+    try{ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);s.append("\nRAM totale : ").append(mi.totalMem/(1024L*1024L)).append(" Mo");s.append("\nRAM disponible : ").append(mi.availMem/(1024L*1024L)).append(" Mo");}catch(Exception ignored){}
+    try{StatFs fs=new StatFs(Environment.getDataDirectory().getPath());s.append("\nStockage libre : ").append((fs.getAvailableBytes()/(1024L*1024L*1024L))).append(" Go");}catch(Exception ignored){}
+    try{s.append("\nVersion CHANO : ").append(getPackageManager().getPackageInfo(getPackageName(),0).versionName);}catch(Exception ignored){}
+    s.append("\n\nCes informations aident à évaluer la compatibilité. Elles ne garantissent pas que tous les jeux OUYA ou MUGEN fonctionneront.");
     new AlertDialog.Builder(this).setTitle("Compatibilité de l’appareil").setMessage(s.toString()).setPositiveButton("OK",null).show();
   }
   SharedPreferences prefs(){return getSharedPreferences("chano_"+module,MODE_PRIVATE);}
