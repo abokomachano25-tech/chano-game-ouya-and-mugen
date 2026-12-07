@@ -42,7 +42,10 @@ public class MainActivity extends Activity {
   static final int COPY_MUGEN_DESTINATION=735;
   String pendingMugenSource="";
   String pendingMugenName="";
+  LocalPadServer ikemenPadServer;
   @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);home();}
+  @Override protected void onResume(){super.onResume();if(ikemenPadServer!=null){ikemenPadServer.stop();ikemenPadServer=null;}}
+  @Override protected void onDestroy(){if(ikemenPadServer!=null){ikemenPadServer.stop();ikemenPadServer=null;}super.onDestroy();}
   TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(12,12,12,12);return t;}
   void base(String title){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(28,24,28,24);root.setBackgroundColor(0xff090d1d);sc.addView(root);setContentView(sc);TextView h=text(title,30,Color.WHITE);h.setGravity(Gravity.CENTER);root.addView(h);TextView sub=text("CHANO GAME OUYA AND MUGEN • Android TV",14,0xffaab5d0);sub.setGravity(Gravity.CENTER);root.addView(sub);}
   void note(String s){root.addView(text(s,16,0xffd0d8ec));}
@@ -119,6 +122,17 @@ public class MainActivity extends Activity {
     new AlertDialog.Builder(this).setTitle("Installer le moteur MUGEN")
       .setMessage("Le moteur IKEMEN GO officiel (version 1.0.0) est inclus dans cette version de CHANO. Son installation est séparée et nécessite ta confirmation Android.\n\nConfiguration minimale : Android 13, processeur ARM64 et GPU OpenGL ES 3.2 ou Vulkan. Les performances dépendent du téléviseur.")
       .setNegativeButton("Plus tard",null).setPositiveButton("Installer",(d,w)->installIkemenApk()).show();
+  }
+  void prepareIkemenRemotePad(Intent launch){
+    if(ikemenPadServer!=null)ikemenPadServer.stop();
+    ikemenPadServer=new LocalPadServer("mugen");ikemenPadServer.start();
+    String address=ikemenPadServer.getUrl();
+    String message="La manette Safari peut envoyer les commandes à IKEMEN GO sur le réseau local.\\n\\n1. Connecte l’iPhone et le téléviseur au même Wi-Fi ou point d’accès.\\n2. Ouvre cette adresse dans Safari :\\n"+address+"\\n3. Laisse Safari ouvert, puis lance IKEMEN GO.\\n\\nP1 : flèches + A/S/D/Z/Q/W/E/R.\\nP2 : W/S/A/D + F/G/H/R/T/Y/U/I.";
+    if(!ikemenPadServer.isRunning())message+="\\n\\nAttention : le serveur de manette n’a pas pu démarrer sur le téléviseur.";
+    new AlertDialog.Builder(this).setTitle("Manette iPhone pour IKEMEN GO").setMessage(message)
+      .setNegativeButton("Annuler",(d,w)->{if(ikemenPadServer!=null){ikemenPadServer.stop();ikemenPadServer=null;}})
+      .setPositiveButton("LANCER IKEMEN GO",(d,w)->{try{startActivity(launch);}catch(Exception e){if(ikemenPadServer!=null){ikemenPadServer.stop();ikemenPadServer=null;}new AlertDialog.Builder(this).setTitle("IKEMEN GO").setMessage("Le moteur est installé, mais Android n’a pas pu le démarrer. Vérifie la compatibilité graphique de l’appareil.").setPositiveButton("OK",null).show();}})
+      .show();
   }
   void installIkemenApk(){
     try{
