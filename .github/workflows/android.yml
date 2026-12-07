@@ -51,7 +51,7 @@ jobs:
           cp -a /tmp/ikemen-unpacked/lib/arm64-v8a/*.so "$WRAPPER/app/src/main/jniLibs/arm64-v8a/"
           test -s "$WRAPPER/app/src/main/jniLibs/arm64-v8a/libmain.so"
           python3 tools/patch_ikemen_remote_pad.py "$WRAPPER"
-          (cd "$WRAPPER" && gradle --no-daemon assembleDebug)
+          (cd "$WRAPPER" && bash ./gradlew --no-daemon assembleDebug)
           CUSTOM_APK="$WRAPPER/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$CUSTOM_APK"
           mkdir -p app/src/main/assets
