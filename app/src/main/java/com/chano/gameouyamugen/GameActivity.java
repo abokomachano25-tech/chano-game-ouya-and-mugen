@@ -5,6 +5,11 @@ import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.view.Gravity;
 import android.graphics.Paint;
 import android.graphics.Color;
 import android.graphics.RectF;
@@ -34,7 +39,26 @@ public class GameActivity extends Activity {
     game=new GameView(this,getIntent().getStringExtra("module"),getIntent().getBooleanExtra("twoPlayers",false),getIntent().getIntExtra("pad1",-1),getIntent().getIntExtra("pad2",-1),getIntent().getIntExtra("quality",1),getIntent().getBooleanExtra("muted",false),padServer);
     setContentView(game);
     String connection=padServer.isRunning()?("Sur ton iPhone, connecte-toi au même Wi-Fi que le téléviseur, ouvre Safari et saisis :\n\n"+padServer.getUrl()+"\n\nChoisis Joueur 1 ou Joueur 2 sur la page. Pour deux joueurs, tu peux utiliser deux téléphones."):"Le serveur de manette n'a pas pu démarrer. Vérifie que le port local 8765 est disponible.";
-    new AlertDialog.Builder(this).setTitle("Manette virtuelle iPhone").setMessage(connection).setPositiveButton("OK",null).show();
+    showConnectionDialog(connection);
+  }
+  void showConnectionDialog(String connection){
+    if(!padServer.isRunning()){
+      new AlertDialog.Builder(this).setTitle("Manette virtuelle iPhone").setMessage(connection).setPositiveButton("OK",null).show();return;
+    }
+    try{
+      String url=padServer.getUrl();
+      com.google.zxing.common.BitMatrix matrix=new com.google.zxing.qrcode.QRCodeWriter().encode(url,com.google.zxing.BarcodeFormat.QR_CODE,420,420);
+      Bitmap bitmap=Bitmap.createBitmap(420,420,Bitmap.Config.ARGB_8888);
+      for(int y=0;y<420;y++)for(int x=0;x<420;x++)bitmap.setPixel(x,y,matrix.get(x,y)?0xff000000:0xffffffff);
+      LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setGravity(Gravity.CENTER);layout.setPadding(24,16,24,8);
+      ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setAdjustViewBounds(true);image.setMaxWidth(520);image.setMaxHeight(520);
+      layout.addView(image,new LinearLayout.LayoutParams(520,520));
+      TextView info=new TextView(this);info.setText("Scanne ce QR code avec l’iPhone, ou saisis l’adresse :\\n"+url+"\\n\\nL’iPhone et le téléviseur doivent être sur le même réseau Wi-Fi ou point d’accès.");
+      info.setTextColor(0xff202020);info.setTextSize(16);info.setGravity(Gravity.CENTER);info.setPadding(8,16,8,8);layout.addView(info);
+      new AlertDialog.Builder(this).setTitle("Connecter l’iPhone — Safari").setView(layout).setPositiveButton("OK",null).show();
+    }catch(Exception e){
+      new AlertDialog.Builder(this).setTitle("Manette virtuelle iPhone").setMessage(connection).setPositiveButton("OK",null).show();
+    }
   }
   @Override public boolean onKeyDown(int k,KeyEvent e) {
     if(k==KeyEvent.KEYCODE_BACK){finish();return true;}
