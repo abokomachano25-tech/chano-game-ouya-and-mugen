@@ -142,8 +142,18 @@ public class MainActivity extends Activity {
       JSONObject backup=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
       if(!"CHANO_BACKUP_V1".equals(backup.optString("format")))throw new java.io.IOException("Format de sauvegarde non reconnu.");
       if(!module.equals(backup.optString("module")))throw new java.io.IOException("Cette sauvegarde appartient au module "+backup.optString("module").toUpperCase()+". Ouvre ce module pour la restaurer.");
-      JSONObject values=backup.getJSONObject("preferences");SharedPreferences.Editor editor=prefs().edit().clear();
-      java.util.Iterator<String> keys=values.keys();
+      JSONObject values=backup.getJSONObject("preferences");
+      new AlertDialog.Builder(this).setTitle("Confirmer la restauration")
+        .setMessage("Cette opération remplacera les données et réglages actuels de "+module.toUpperCase()+". Continuer ?")
+        .setNegativeButton("Annuler",null).setPositiveButton("Restaurer",(d,w)->applyBackup(values)).show();
+    }catch(Exception e){
+      new AlertDialog.Builder(this).setTitle("Restauration impossible").setMessage(e.getMessage()==null?"Fichier invalide ou illisible.":e.getMessage()).setPositiveButton("OK",null).show();
+    }
+  }
+
+  void applyBackup(JSONObject values){
+    try{
+      SharedPreferences.Editor editor=prefs().edit().clear();java.util.Iterator<String> keys=values.keys();
       while(keys.hasNext()){
         String key=keys.next();Object value=values.get(key);
         if(value instanceof Boolean)editor.putBoolean(key,(Boolean)value);
@@ -154,9 +164,7 @@ public class MainActivity extends Activity {
       }
       editor.apply();
       new AlertDialog.Builder(this).setTitle("Sauvegarde restaurée").setMessage("Les données et réglages de "+module.toUpperCase()+" ont été restaurés.").setPositiveButton("OK",(d,w)->module(module)).show();
-    }catch(Exception e){
-      new AlertDialog.Builder(this).setTitle("Restauration impossible").setMessage(e.getMessage()==null?"Fichier invalide ou illisible.":e.getMessage()).setPositiveButton("OK",null).show();
-    }
+    }catch(Exception e){new AlertDialog.Builder(this).setMessage("Impossible d’appliquer cette sauvegarde.").setPositiveButton("OK",null).show();}
   }
 
   void showStats(){
