@@ -7,6 +7,10 @@ import android.content.ClipData;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Build;
+import android.os.Environment;
+import android.app.ActivityManager;
+import android.os.StatFs;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.widget.Button;
@@ -30,7 +34,7 @@ public class MainActivity extends Activity {
   void base(String title){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(28,24,28,24);root.setBackgroundColor(0xff090d1d);sc.addView(root);setContentView(sc);TextView h=text(title,30,Color.WHITE);h.setGravity(Gravity.CENTER);root.addView(h);TextView sub=text("CHANO GAME OUYA AND MUGEN • Android TV",14,0xffaab5d0);sub.setGravity(Gravity.CENTER);root.addView(sub);}
   void note(String s){root.addView(text(s,16,0xffd0d8ec));}
   void button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(17);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff202b46));b.setOnClickListener(v->r.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,8,0,8);root.addView(b,lp);}
-  void home(){base("CHANO GAME\nOUYA AND MUGEN");note("Deux modules indépendants. Les premiers jeux CHANO intégrés fonctionnent hors ligne.");button("OUVRIR CHANO OUYA",()->module("ouya"));button("OUVRIR CHANO MUGEN",()->module("mugen"));button("DÉTECTER LES MANETTES",this::showPads);note("Moteurs CHANO originaux en développement. Pas encore d'émulation complète OUYA ou MUGEN.");}
+  void home(){base("CHANO GAME\nOUYA AND MUGEN");note("Deux modules indépendants. Les premiers jeux CHANO intégrés fonctionnent hors ligne.");button("OUVRIR CHANO OUYA",()->module("ouya"));button("OUVRIR CHANO MUGEN",()->module("mugen"));button("DÉTECTER LES MANETTES",this::showPads);button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);note("Moteurs CHANO originaux en développement. Pas encore d'émulation complète OUYA ou MUGEN.");}
   ArrayList<InputDevice> gamepads(){
     ArrayList<InputDevice> list=new ArrayList<>();
     for(int id:InputDevice.getDeviceIds()){InputDevice d=InputDevice.getDevice(id);if(d!=null&&(d.getSources()&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0)list.add(d);}
@@ -43,12 +47,27 @@ public class MainActivity extends Activity {
     return "Manettes détectées : "+list.size()+"\n"+s.toString();
   }
   void showPads(){new AlertDialog.Builder(this).setTitle("Manettes USB / Bluetooth").setMessage(pads()).setPositiveButton("OK",null).show();}
+  void deviceInfo(){
+    StringBuilder s=new StringBuilder();
+    s.append("Appareil : ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\\n");
+    s.append("Version Android : ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\\n");
+    s.append("Architecture : ");
+    if(Build.SUPPORTED_ABIS!=null)for(int i=0;i<Build.SUPPORTED_ABIS.length;i++){if(i>0)s.append(", ");s.append(Build.SUPPORTED_ABIS[i]);}
+    s.append("\\nTélévision Android : ").append(getPackageManager().hasSystemFeature("android.software.leanback")?"Oui":"Non détectée");
+    s.append("\\nManette matérielle : ").append(getPackageManager().hasSystemFeature("android.hardware.gamepad")||getPackageManager().hasSystemFeature("android.hardware.joystick")?"Oui":"Non détectée");
+    try{ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);s.append("\\nRAM totale : ").append(mi.totalMem/(1024L*1024L)).append(" Mo");s.append("\\nRAM disponible : ").append(mi.availMem/(1024L*1024L)).append(" Mo");}catch(Exception ignored){}
+    try{StatFs fs=new StatFs(Environment.getDataDirectory().getPath());s.append("\\nStockage libre : ").append((fs.getAvailableBytes()/(1024L*1024L*1024L))).append(" Go");}catch(Exception ignored){}
+    try{s.append("\\nVersion CHANO : ").append(getPackageManager().getPackageInfo(getPackageName(),0).versionName);}catch(Exception ignored){}
+    s.append("\\n\\nCes informations aident à évaluer la compatibilité. Elles ne garantissent pas que tous les jeux OUYA ou MUGEN fonctionneront.");
+    new AlertDialog.Builder(this).setTitle("Compatibilité de l’appareil").setMessage(s.toString()).setPositiveButton("OK",null).show();
+  }
   SharedPreferences prefs(){return getSharedPreferences("chano_"+module,MODE_PRIVATE);}
   void module(String m){
     module=m;boolean o=m.equals("ouya");base(o?"CHANO OUYA":"CHANO MUGEN");
     note(o?"ARÈNE NÉON : jeu arcade CHANO, déplacement, collecte et esquive. Solo contre IA ou deux joueurs.":"CHANO COMBAT : jeu de combat CHANO, déplacements, attaques et défense. Solo contre IA ou deux joueurs.");
     button("JOUER — 1 JOUEUR",()->play(false));button("JOUER — 2 JOUEURS",()->play(true));
     button("CONFIGURER LES MANETTES",this::controllerConfig);
+    button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);
     button("BIBLIOTHÈQUE DE JEUX",this::library);
     button("SAUVEGARDES ET STATISTIQUES",this::showStats);
     button("PARAMÈTRES GRAPHIQUES",this::graphics);button("PARAMÈTRES AUDIO",this::audio);
