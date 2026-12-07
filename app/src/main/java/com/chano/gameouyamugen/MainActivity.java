@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
     button("BIBLIOTHÈQUE DE JEUX",this::library);
     button("SAUVEGARDES ET STATISTIQUES",this::showStats);
     button("PARAMÈTRES GRAPHIQUES",this::graphics);button("PARAMÈTRES AUDIO",this::audio);
-    button("COMMANDES",()->new AlertDialog.Builder(this).setTitle("Commandes").setMessage("Manette : stick ou croix pour bouger. A : action / coup rapide. X : coup puissant. B : défense. START ou MENU : pause.\nClavier : WASD + J/K pour le joueur 1 ; flèches + pavé numérique 1/3 pour le joueur 2.").setPositiveButton("OK",null).show());
+    button("COMMANDES",()->new AlertDialog.Builder(this).setTitle("Commandes").setMessage(module.equals("mugen")?"Manette : direction pour bouger. Carré : coup rapide. Triangle : coup puissant. Rond : défense. START : pause.\nSafari iPhone : croix directionnelle, Carré, Triangle, Rond, Croix, L1/R1, L2/R2, SELECT et START.\nClavier : WASD + J/K pour J1 ; flèches + pavé numérique pour J2.":"Manette : stick ou croix pour bouger. A : action. X : action secondaire. START ou MENU : pause.\nClavier : WASD pour J1 ; flèches pour J2.").setPositiveButton("OK",null).show());
     button("RETOUR À L'ACCUEIL",this::home);
   }
   void controllerConfig(){
@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
   JSONArray libraryData(){try{return new JSONArray(prefs().getString("library","[]"));}catch(Exception e){return new JSONArray();}}
   void saveLibrary(JSONArray a){prefs().edit().putString("library",a.toString()).apply();}
   void pickGameFile(){
-    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");
+    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
     try{startActivityForResult(i,PICK_GAME_FILE);}catch(ActivityNotFoundException e){new AlertDialog.Builder(this).setMessage("Sélecteur de fichiers indisponible.").setPositiveButton("OK",null).show();}
   }
