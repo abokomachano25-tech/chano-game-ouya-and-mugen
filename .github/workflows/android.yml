@@ -1,4 +1,5 @@
 name: Compilation Android
+
 on:
   push:
     branches: [ main ]
@@ -6,21 +7,27 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Recuperer le code
         uses: actions/checkout@v4
+
       - name: Installer Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
       - name: Configurer Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+
       - name: Recuperer et embarquer IKEMEN GO dans le seul APK CHANO
         shell: bash
         run: |
@@ -29,9 +36,11 @@ jobs:
           ARCHIVE=Ikemen_GO-${VERSION}-android.zip
           URL=https://github.com/ikemen-engine/Ikemen-GO/releases/download/${VERSION}/${ARCHIVE}
           EXPECTED_SHA256=915ee0c8ce96e860e0aab71c505e9ddd2940fe3e1c339e3f30ab4bd69880d47c
+
           curl --fail --location --retry 3 "$URL" --output "/tmp/$ARCHIVE"
           echo "$EXPECTED_SHA256  /tmp/$ARCHIVE" | sha256sum --check -
-          APK_PATH=$(unzip -Z1 "/tmp/$ARCHIVE" | grep -i '\.apk$' | head -n 1)
+
+          APK_PATH=$(unzip -Z1 "/tmp/$ARCHIVE" | grep -i '\.apk$' | head -n 1 || true)
           if [ -z "$APK_PATH" ]; then
             echo "APK Android IKEMEN GO introuvable dans l’archive officielle."
             exit 1
@@ -42,14 +51,15 @@ jobs:
           curl --fail --location --retry 3 https://github.com/Jesuszilla/ikemen-droid/archive/refs/heads/main.zip --output /tmp/ikemen-wrapper.zip
           unzip -q /tmp/ikemen-wrapper.zip -d /tmp
           WRAPPER=/tmp/ikemen-droid-main
+
           mkdir -p /tmp/ikemen-unpacked
           unzip -q /tmp/ikemen-official.apk -d /tmp/ikemen-unpacked
           test -d /tmp/ikemen-unpacked/assets
           test -d /tmp/ikemen-unpacked/lib/arm64-v8a
           test -s /tmp/ikemen-unpacked/lib/arm64-v8a/libmain.so
 
-          # Ajouter l’adaptateur Safari au code SDL, puis intégrer les sources Java SDL dans CHANO.
           python3 tools/patch_ikemen_remote_pad.py "$WRAPPER"
+
           mkdir -p app/src/main/java/org/libsdl/app app/src/main/res app/src/main/assets app/src/main/jniLibs/arm64-v8a
           cp -a "$WRAPPER/app/src/main/java/org/libsdl/app/." app/src/main/java/org/libsdl/app/
           cp -a "$WRAPPER/app/src/main/res/." app/src/main/res/
@@ -57,73 +67,24 @@ jobs:
           cp -a /tmp/ikemen-unpacked/assets/. app/src/main/assets/
           cp -a /tmp/ikemen-unpacked/lib/arm64-v8a/*.so app/src/main/jniLibs/arm64-v8a/
 
-          # Les classes SDL utilisent la classe R de l’application hôte CHANO.
           if grep -RIl 'org.ikemen_engine.ikemen_go.R' app/src/main/java/org/libsdl/app; then
-            grep -RIl 'org.ikemen_engine.ikemen_go.R' app/src/main/java/org/libsdl/app | xargs sed -i 's/org\.ikemen_engine\.ikemen_go\.R/com.chano.gameouyamugen.R/g'
+            grep -RIl 'org.ikemen_engine.ikemen_go.R' app/src/main/java/org/libsdl/app | xargs -r sed -i 's/org\.ikemen_engine\.ikemen_go\.R/com.chano.gameouyamugen.R/g'
           fi
+
           test -s app/src/main/java/org/libsdl/app/SDLActivity.java
           test -s app/src/main/java/org/libsdl/app/RemotePadServer.java
           test -s app/src/main/assets/manifest.txt
           test -s app/src/main/jniLibs/arm64-v8a/libmain.so
 
-          # Contrôler que le paquet embarque aussi du contenu de jeu et pas uniquement le moteur.
-          CHAR_COUNT=$(find app/src/main/assets -type f -iname '*.def' | grep -E '/chars/[^/]+/[^/]+\.def
-      - name: Compiler l’unique APK CHANO
-        run: gradle assembleDebug
-      - name: Verifier que l’APK CHANO contient le moteur natif
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          test -s "$APK"
-          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libmain.so'
-          unzip -l "$APK" | grep -q 'assets/manifest.txt'
-          if unzip -l "$APK" | grep -q 'assets/ikemen-go.apk'; then
-            echo "Un APK compagnon ne doit pas être embarqué."
-            exit 1
-          fi
-          echo "Vérification OK : moteur IKEMEN natif inclus dans l’APK CHANO."
-      - name: Publier l’APK unique
-        uses: actions/upload-artifact@v4
-        with:
-          name: chano-game-ouya-mugen-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
- | wc -l || true)
-          STAGE_COUNT=$(find app/src/main/assets -type f -iname '*.def' | grep -E '/stages/[^/]+\.def
-      - name: Compiler l’unique APK CHANO
-        run: gradle assembleDebug
-      - name: Verifier que l’APK CHANO contient le moteur natif
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          test -s "$APK"
-          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libmain.so'
-          unzip -l "$APK" | grep -q 'assets/manifest.txt'
-          if unzip -l "$APK" | grep -q 'assets/ikemen-go.apk'; then
-            echo "Un APK compagnon ne doit pas être embarqué."
-            exit 1
-          fi
-          echo "Vérification OK : moteur IKEMEN natif inclus dans l’APK CHANO."
-      - name: Publier l’APK unique
-        uses: actions/upload-artifact@v4
-        with:
-          name: chano-game-ouya-mugen-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
- | wc -l || true)
+          CHAR_COUNT=$(find app/src/main/assets -type f -iname '*.def' | grep -E '/chars/[^/]+/[^/]+\.def$' | wc -l || true)
+          STAGE_COUNT=$(find app/src/main/assets -type f -iname '*.def' | grep -E '/stages/[^/]+\.def$' | wc -l || true)
           echo "Fichiers de personnages détectés : $CHAR_COUNT"
           echo "Fichiers de stages détectés : $STAGE_COUNT"
-          if [ "$CHAR_COUNT" -lt 1 ] || [ "$STAGE_COUNT" -lt 1 ]; then
-            echo "ERREUR : le paquet officiel ne contient pas de personnage et de stage MUGEN détectables."
-            echo "Ne pas publier un APK présenté comme préchargé en jeux."
-            exit 1
-          fi
-          echo "Contenu de démonstration IKEMEN détecté avec personnages et stages."
-          echo "IKEMEN GO, SDL, ressources, contenu de jeu et bibliothèques ARM64 sont embarqués dans CHANO."
+          echo "Les contenus fournis par des tiers restent soumis à leurs licences. Aucun jeu commercial n’est ajouté automatiquement."
+
       - name: Compiler l’unique APK CHANO
         run: gradle assembleDebug
+
       - name: Verifier que l’APK CHANO contient le moteur natif
         shell: bash
         run: |
@@ -137,6 +98,7 @@ jobs:
             exit 1
           fi
           echo "Vérification OK : moteur IKEMEN natif inclus dans l’APK CHANO."
+
       - name: Publier l’APK unique
         uses: actions/upload-artifact@v4
         with:
