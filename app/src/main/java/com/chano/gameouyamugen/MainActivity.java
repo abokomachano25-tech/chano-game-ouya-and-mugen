@@ -640,6 +640,49 @@ public class MainActivity extends Activity {
         }).show();
       }).show();
   }
+  int countDefinitionFiles(File folder){
+    if(folder==null||!folder.isDirectory())return 0;
+    File[] files=folder.listFiles();if(files==null)return 0;
+    int count=0;for(File file:files){if(file.isFile()&&file.getName().toLowerCase().endsWith(".def"))count++;}
+    return count;
+  }
+  File findMugenRoot(File folder,int depth){
+    if(folder==null||!folder.isDirectory()||depth>4)return null;
+    File data=new File(folder,"data"),chars=new File(folder,"chars"),stages=new File(folder,"stages");
+    if(new File(data,"system.def").isFile()&&chars.isDirectory()&&stages.isDirectory())return folder;
+    File[] children=folder.listFiles();if(children==null)return null;
+    for(File child:children)if(child.isDirectory()){File found=findMugenRoot(child,depth+1);if(found!=null)return found;}
+    return null;
+  }
+  void analyzeExtractedMugen(String id){
+    JSONArray entries=libraryData();File extracted=null;String title="Jeu MUGEN";
+    for(int i=0;i<entries.length();i++){
+      JSONObject item=entries.optJSONObject(i);
+      if(item!=null&&id.equals(item.optString("id"))){extracted=new File(item.optString("extractedPath",""));title=item.optString("title",title);break;}
+    }
+    if(extracted==null||!extracted.isDirectory()){
+      new AlertDialog.Builder(this).setTitle("Analyse MUGEN").setMessage("Le dossier extrait est introuvable. Réimporte l’archive puis recommence.").setPositiveButton("OK",null).show();return;
+    }
+    File rootFolder=findMugenRoot(extracted,0);
+    if(rootFolder==null){
+      new AlertDialog.Builder(this).setTitle("Structure MUGEN non reconnue")
+        .setMessage("Aucun dossier de jeu complet n’a été détecté. Il faut au minimum un fichier data/system.def ainsi que les dossiers chars et stages. Vérifie que l’archive contient bien un jeu MUGEN/IKEMEN et non seulement des personnages isolés.")
+        .setPositiveButton("OK",null).show();return;
+    }
+    int characters=countDefinitionFiles(new File(rootFolder,"chars"));
+    int stages=countDefinitionFiles(new File(rootFolder,"stages"));
+    String message="Jeu : "+title+"\\nDossier détecté : "+rootFolder.getName()+"\\nPersonnages (.def) : "+characters+"\\nStages (.def) : "+stages+"\\n\\nStructure de jeu reconnue. La compatibilité des scripts, personnages et stages doit encore être vérifiée par IKEMEN GO.";
+    new AlertDialog.Builder(this).setTitle("Analyse MUGEN réussie").setMessage(message)
+      .setNegativeButton("Fermer",null)
+      .setPositiveButton("COPIER VERS IKEMEN GO",(d,w)->{
+        pendingMugenExtractedPath=rootFolder.getAbsolutePath();pendingMugenName=title;
+        Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(picker,COPY_MUGEN_DESTINATION);}
+        catch(Exception e){pendingMugenExtractedPath="";pendingMugenName="";new AlertDialog.Builder(this).setMessage("Le sélecteur de dossiers Android est indisponible.").setPositiveButton("OK",null).show();}
+      }).show();
+  }
+
   void gameDetails(String id){
     JSONArray a=libraryData();int index=-1;JSONObject item=null;
     for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&id.equals(o.optString("id"))){index=i;item=o;break;}}
@@ -652,7 +695,7 @@ public class MainActivity extends Activity {
       .setNeutralButton("Supprimer",(d,w)->{JSONArray n=new JSONArray();for(int i=0;i<a.length();i++)if(i!=selected)n.put(a.opt(i));saveLibrary(n);library();});
     if(!uri.isEmpty()){
       String lower=item.optString("fileName","").toLowerCase();
-      if(item.optString("kind").equals("Dossier de contenu MUGEN"))b.setNegativeButton("Analyser dossier",(d,w)->scanMugenFolder(Uri.parse(uri)));
+      if(module.equals("mugen")&&!item.optString("extractedPath").isEmpty())b.setNegativeButton("Analyser le jeu MUGEN",(d,w)->analyzeExtractedMugen(id));\n      else if(item.optString("kind").equals("Dossier de contenu MUGEN"))b.setNegativeButton("Analyser dossier",(d,w)->scanMugenFolder(Uri.parse(uri)));
       else if(lower.endsWith(".zip"))b.setNegativeButton("Extraire ZIP",(d,w)->extractZip(Uri.parse(uri),selectedItem.optString("fileName","archive.zip"),id));
       else if(lower.endsWith(".7z"))b.setNegativeButton("Extraire 7Z",(d,w)->extractSevenZ(Uri.parse(uri),selectedItem.optString("fileName","archive.7z"),id));
       else if(lower.endsWith(".rar"))b.setNegativeButton("Extraire RAR",(d,w)->extractRar(Uri.parse(uri),selectedItem.optString("fileName","archive.rar"),id));
