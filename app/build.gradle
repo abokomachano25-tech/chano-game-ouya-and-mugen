@@ -1,6 +1,7 @@
 plugins { id 'com.android.application' }
 
 android {
+    aaptOptions { noCompress 'txr' }
     namespace 'com.chano.gameouyamugen'
     compileSdk 35
     defaultConfig {
