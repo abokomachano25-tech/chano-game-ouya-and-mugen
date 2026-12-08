@@ -1,42 +1,58 @@
 # CHANO GAME OUYA AND MUGEN
 
-Deux modules Android TV indépendants : CHANO OUYA (gestionnaire/lanceur des applications Android compatibles avec l'écosystème OUYA) et CHANO MUGEN (intégration du moteur IKEMEN GO officiel, compatible avec des ressources MUGEN). Aucun BIOS, ROM ou jeu commercial n'est fourni. Les commandes USB/Bluetooth et le mode deux joueurs necessitent des tests sur les telecommandes et manettes reelles. La compilation APK est geree par GitHub Actions.
+Application Android TV en français avec deux bibliothèques séparées :
 
-## Bibliothèques
-Chaque module possède sa propre bibliothèque locale. Il est possible d'ajouter une fiche ou de sélectionner un fichier avec le sélecteur Android. L'application peut ouvrir un fichier avec une application compatible, mais ne lance pas encore directement les jeux importés : les moteurs OUYA/MUGEN restent à intégrer. Utilisez uniquement des fichiers que vous avez le droit d'utiliser.
+- **CHANO OUYA** : importe des APK Android, demande à Android de les installer, puis permet de lancer les applications compatibles installées. Ce n'est pas un émulateur complet de la console OUYA.
+- **CHANO MUGEN** : importe des dossiers et archives de jeux MUGEN, extrait les archives prises en charge et prépare les dossiers pour le moteur IKEMEN GO. IKEMEN GO est un compagnon Android séparé.
 
+Aucun jeu commercial, BIOS, ROM ou contenu protégé n'est fourni. Utilisez uniquement les fichiers que vous êtes autorisé à utiliser.
 
-## Fonctions de bibliothèque et commandes
-- Import de plusieurs fichiers en une sélection et enregistrement d'un dossier MUGEN.
-- Les APK Android peuvent être transmis à l'installateur système ; Android affiche ses propres confirmations et contrôles.
-- La manette Safari de CHANO MUGEN affiche les commandes PlayStation : Carré, Triangle, Rond, Croix, L1/R1, L2/R2, SELECT et START.
-- Les archives ZIP peuvent être extraites dans l'espace privé de l'application (limites de sécurité : 10 000 entrées et 512 Mo décompressés).
-- Les dossiers MUGEN peuvent être sélectionnés et parcourus pour indexer leurs ressources ; cela ne les exécute pas.
-- Les formats 7Z et RAR sont reconnus comme types de fichiers, mais leur extraction n'est pas encore intégrée.
+## Formats et importation
 
-## Intégration IKEMEN GO
-- Le workflow Android télécharge l'archive officielle IKEMEN GO v1.0.0, vérifie son SHA-256, puis embarque l'APK Android officiel dans les assets de CHANO.
-- Dans CHANO MUGEN, le bouton « Installer / lancer le moteur MUGEN » installe le compagnon IKEMEN GO après confirmation Android, puis le relance depuis le menu lors des ouvertures suivantes.
-- Le moteur est une application Android séparée pour conserver son environnement natif SDL et ses bibliothèques. Le paquet CHANO contient son installateur, mais Android demande une confirmation d'installation distincte.
-- Le moteur officiel exige Android 13+, ARM64 et un GPU OpenGL ES 3.2 ou Vulkan. Les téléviseurs plus anciens peuvent ne pas être compatibles.
-- Les manettes prises en charge par IKEMEN/SDL doivent être testées sur le téléviseur. La manette Safari CHANO n'est pas encore reliée aux commandes du moteur IKEMEN.
-- CHANO peut maintenant copier récursivement un dossier MUGEN vers un emplacement partagé choisi par l'utilisateur. Dans IKEMEN, il faut ensuite choisir ce dossier dans son propre sélecteur. La copie ne modifie pas directement les données privées d'IKEMEN et le résultat dépend du fournisseur de stockage Android utilisé par le téléviseur.
+- **ZIP** : extraction intégrée.
+- **7Z** : extraction intégrée via Apache Commons Compress et XZ.
+- **RAR** : extraction intégrée via Junrar.
+- **Dossiers MUGEN** : sélection et analyse des ressources.
+- **APK Android** : ouverture de l'installateur Android avec confirmation obligatoire du système.
+- **EXE Windows** : ne s'exécute pas directement sur Android.
 
-## Moteur MUGEN compatible
-IKEMEN GO est étudié comme moteur cible car il prend en charge des ressources MUGEN et possède une voie de compilation Android. Sa documentation actuelle demande Android 13 (API 33), arm64 et un GPU compatible OpenGL ES 3.2 ou Vulkan. L'intégration dans CHANO nécessite encore de construire et d'intégrer ses bibliothèques natives, ses ressources et son enveloppe Android. Voir [le dépôt IKEMEN GO](https://github.com/ikemen-engine/Ikemen-GO) et [ses instructions de compilation Android](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/BUILDING.md).
+Les archives sont extraites dans l'espace privé de CHANO. Pour les ouvrir dans IKEMEN GO, choisissez dans CHANO l'action de copie vers un emplacement partagé, puis sélectionnez ce dossier depuis le sélecteur de fichiers d'IKEMEN GO. CHANO ne peut pas écrire directement dans les données privées d'une autre application.
 
-L'application CHANO n'est pas encore un émulateur OUYA complet ni un moteur MUGEN complet. La compatibilité doit être testée sur les téléviseurs cibles avant toute annonce de prise en charge.
+### Limites des archives
 
+- Limite de taille de l'archive importée : 512 Mo.
+- Limite de taille totale décompressée : 512 Mo.
+- Limite de 10 000 entrées et profondeur maximale de 16 niveaux.
+- Les chemins d'extraction sont vérifiés pour bloquer les chemins qui sortiraient du dossier de destination.
+- Les archives chiffrées/protégées par mot de passe ne sont pas garanties ; certaines variantes RAR peuvent être incompatibles.
+- Une archive importée n'est pas un jeu Android installé : le contenu doit être compatible avec IKEMEN GO.
 
-## Sauvegardes et connexion iPhone
-- Chaque module peut exporter ses données, sa bibliothèque et ses réglages dans un fichier JSON indépendant.
-- La restauration vérifie le format et le module concerné, puis demande une confirmation avant de remplacer les données existantes.
-- Pendant une partie, CHANO affiche un QR code contenant l'adresse locale de la manette Safari. Scanne-le avec l'iPhone ou saisis l'adresse affichée.
-- La génération du QR code utilise ZXing Core. L'accès à la manette reste limité au réseau local du téléviseur ; ne pas exposer le port 8765 à Internet.
+## IKEMEN GO et manettes
 
+Le workflow GitHub Actions récupère la version Android officielle IKEMEN GO v1.0.0, vérifie le SHA-256 de l'archive amont, reconstruit le wrapper CHANO et intègre son APK compagnon dans les assets de CHANO.
 
-## Intégration OUYA — limites réelles
-- Le module OUYA peut installer des APK Android importés via l'installateur système et afficher les applications installées qui possèdent une icône de lancement.
-- Le bouton « Jeux Android / OUYA installés » permet de lancer une application compatible.
-- CHANO ne recrée pas l'ancien système OUYA, ses services en ligne, ses licences, ni ses fonctions propriétaires. Un jeu ancien peut refuser de démarrer sur une version Android récente.
-- Les jeux et données doivent provenir de sources que l'utilisateur est autorisé à utiliser.
+Le compagnon IKEMEN GO est une application distincte, avec le paquet `org.chano.ikemen_go`, afin de conserver son environnement SDL et ses bibliothèques natives. Android demande une confirmation lors de l'installation.
+
+La manette tactile Safari est servie par le moteur CHANO IKEMEN sur le port local 8766. P1 et P2 disposent de commandes séparées. Les manettes USB/Bluetooth sont gérées par IKEMEN/SDL selon leur compatibilité. **Le fonctionnement doit encore être testé sur les téléviseurs et manettes réels.**
+
+La version IKEMEN GO utilisée indique les prérequis Android 13+, ARM64 et GPU OpenGL ES 3.2 ou Vulkan. Les appareils plus anciens ou différents ne sont pas garantis compatibles.
+
+## Sauvegardes et confidentialité réseau
+
+Chaque module possède ses propres préférences, bibliothèque et sauvegardes JSON. Les manettes Safari fonctionnent sur le réseau local. Ne redirigez pas les ports 8765 ou 8766 vers Internet et utilisez un réseau Wi-Fi ou point d'accès de confiance.
+
+## Compilation et téléchargement
+
+La compilation Android est automatisée avec GitHub Actions. Le dernier APK debug validé est publié dans les artefacts de la compilation correspondante :
+
+[GitHub Actions — compilation n°104](https://github.com/abokomachano25-tech/chano-game-ouya-and-mugen/actions/runs/48023303971)
+
+La compilation réussie confirme que le projet se construit ; elle ne remplace pas les tests d'installation, de lancement, d'extraction et de manettes sur un appareil Android TV réel.
+
+## Limites connues
+
+- CHANO OUYA n'émule pas le matériel ni les services propriétaires de la console OUYA.
+- CHANO MUGEN s'appuie sur IKEMEN GO ; tous les jeux MUGEN PC ne sont pas nécessairement compatibles.
+- Après copie du dossier MUGEN, l'utilisateur doit encore le sélectionner dans IKEMEN GO.
+- Les sauvegardes de configuration et de bibliothèque ne sont pas des sauvegardes universelles de progression des jeux.
+- La compatibilité de chaque téléviseur, GPU, archive et manette doit être vérifiée en conditions réelles.
