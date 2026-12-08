@@ -707,7 +707,8 @@ public class MainActivity extends Activity {
       .setNeutralButton("Supprimer",(d,w)->{JSONArray n=new JSONArray();for(int i=0;i<a.length();i++)if(i!=selected)n.put(a.opt(i));saveLibrary(n);library();});
     if(!uri.isEmpty()){
       String lower=item.optString("fileName","").toLowerCase();
-      if(module.equals("mugen")&&!item.optString("extractedPath").isEmpty())b.setNegativeButton("Analyser le jeu MUGEN",(d,w)->analyzeExtractedMugen(id));\n      else if(item.optString("kind").equals("Dossier de contenu MUGEN"))b.setNegativeButton("Analyser dossier",(d,w)->scanMugenFolder(Uri.parse(uri)));
+      if(module.equals("mugen")&&!item.optString("extractedPath").isEmpty())b.setNegativeButton("Analyser le jeu MUGEN",(d,w)->analyzeExtractedMugen(id));
+      else if(item.optString("kind").equals("Dossier de contenu MUGEN"))b.setNegativeButton("Analyser dossier",(d,w)->scanMugenFolder(Uri.parse(uri)));
       else if(lower.endsWith(".zip"))b.setNegativeButton("Extraire ZIP",(d,w)->extractZip(Uri.parse(uri),selectedItem.optString("fileName","archive.zip"),id));
       else if(lower.endsWith(".7z"))b.setNegativeButton("Extraire 7Z",(d,w)->extractSevenZ(Uri.parse(uri),selectedItem.optString("fileName","archive.7z"),id));
       else if(lower.endsWith(".rar"))b.setNegativeButton("Extraire RAR",(d,w)->extractRar(Uri.parse(uri),selectedItem.optString("fileName","archive.rar"),id));
