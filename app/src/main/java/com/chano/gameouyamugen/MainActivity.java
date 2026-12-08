@@ -651,10 +651,15 @@ public class MainActivity extends Activity {
         }).show();
       }).show();
   }
-  int countDefinitionFiles(File folder){
-    if(folder==null||!folder.isDirectory())return 0;
+  int countDefinitionFiles(File folder){return countDefinitionFiles(folder,0);}
+  int countDefinitionFiles(File folder,int depth){
+    if(folder==null||!folder.isDirectory()||depth>12)return 0;
     File[] files=folder.listFiles();if(files==null)return 0;
-    int count=0;for(File file:files){if(file.isFile()&&file.getName().toLowerCase().endsWith(".def"))count++;}
+    int count=0;
+    for(File file:files){
+      if(file.isFile()&&file.getName().toLowerCase().endsWith(".def"))count++;
+      else if(file.isDirectory())count+=countDefinitionFiles(file,depth+1);
+    }
     return count;
   }
   File findMugenRoot(File folder,int depth){
