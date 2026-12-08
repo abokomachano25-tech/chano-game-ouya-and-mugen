@@ -5,7 +5,7 @@ Application Android TV en français avec deux bibliothèques séparées :
 - **CHANO OUYA** : importe des APK Android, demande à Android de les installer, puis permet de lancer les applications compatibles installées. Ce n'est pas un émulateur complet de la console OUYA.
 - **CHANO MUGEN** : importe des dossiers et archives de jeux MUGEN, extrait les archives prises en charge et prépare les dossiers pour le moteur IKEMEN GO. IKEMEN GO est intégré directement à l’APK CHANO : aucune deuxième application à installer.
 
-Aucun jeu commercial, BIOS, ROM ou contenu protégé n'est fourni. Utilisez uniquement les fichiers que vous êtes autorisé à utiliser.
+Aucun jeu commercial, BIOS ou ROM commerciale n'est fourni. Le contenu de démonstration IKEMEN est intégré avec ses avis de licence : certains éléments du screenpack et les personnages Kung Fu Man relèvent des conditions non commerciales d'Elecbyte. Ne redistribue pas l'application dans un contexte commercial sans remplacer ces éléments par des ressources autorisées pour cet usage. Utilise uniquement des fichiers que tu es autorisé à utiliser.
 
 ## Formats et importation
 
@@ -29,7 +29,7 @@ Les archives sont extraites dans l'espace privé de CHANO. Pour les ouvrir dans 
 
 ## IKEMEN GO et manettes
 
-Le workflow GitHub Actions récupère la version Android officielle IKEMEN GO v1.0.0 et vérifie le SHA-256 de l'archive amont. Il intègre directement dans le module Android CHANO les sources Java SDL, les ressources, les assets et les bibliothèques natives ARM64 du moteur.
+Le workflow GitHub Actions récupère la version Android officielle IKEMEN GO v1.0.0 et vérifie le SHA-256 de l'archive amont. Il intègre directement dans le module Android CHANO les sources Java SDL, les ressources, les assets et les bibliothèques natives ARM64 du moteur. Il ajoute aussi le screenpack officiel de démonstration, ses personnages d'exemple, ses stages, ainsi que les fichiers de licence et d'attribution. Le manifeste d'extraction est régénéré afin que ces ressources soient copiées dans les données du moteur au premier lancement.
 
 Le moteur est lancé dans une activité interne de CHANO MUGEN. Il n'y a pas d'APK compagnon, pas de paquet IKEMEN séparé et pas de confirmation d'installation supplémentaire.
 
