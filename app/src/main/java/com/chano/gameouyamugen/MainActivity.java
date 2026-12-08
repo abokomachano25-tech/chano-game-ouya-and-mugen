@@ -665,7 +665,7 @@ public class MainActivity extends Activity {
   File findMugenRoot(File folder,int depth){
     if(folder==null||!folder.isDirectory()||depth>4)return null;
     File data=new File(folder,"data"),chars=new File(folder,"chars"),stages=new File(folder,"stages");
-    if(new File(data,"system.def").isFile()&&chars.isDirectory()&&stages.isDirectory())return folder;
+    if(new File(data,"system.def").isFile()&&new File(data,"select.def").isFile()&&chars.isDirectory()&&stages.isDirectory())return folder;
     File[] children=folder.listFiles();if(children==null)return null;
     for(File child:children)if(child.isDirectory()){File found=findMugenRoot(child,depth+1);if(found!=null)return found;}
     return null;
@@ -682,13 +682,14 @@ public class MainActivity extends Activity {
     File rootFolder=findMugenRoot(extracted,0);
     if(rootFolder==null){
       new AlertDialog.Builder(this).setTitle("Structure MUGEN non reconnue")
-        .setMessage("Aucun dossier de jeu complet n’a été détecté. Il faut au minimum un fichier data/system.def ainsi que les dossiers chars et stages. Vérifie que l’archive contient bien un jeu MUGEN/IKEMEN et non seulement des personnages isolés.")
+        .setMessage("Aucun dossier de jeu complet n’a été détecté. Il faut au minimum data/system.def, data/select.def, ainsi que les dossiers chars et stages. Vérifie que l’archive contient bien un jeu MUGEN/IKEMEN complet et non seulement des personnages isolés.")
         .setPositiveButton("OK",null).show();return;
     }
     int characters=countDefinitionFiles(new File(rootFolder,"chars"));
     int stages=countDefinitionFiles(new File(rootFolder,"stages"));
+    boolean hasSelect=new File(new File(rootFolder,"data"),"select.def").isFile();
     final String gameTitle=title;
-    String message="Jeu : "+gameTitle+"\nDossier détecté : "+rootFolder.getName()+"\nPersonnages (.def) : "+characters+"\nStages (.def) : "+stages+"\n\nStructure de jeu reconnue. La compatibilité des scripts, personnages et stages doit encore être vérifiée par IKEMEN GO.";
+    String message="Jeu : "+gameTitle+"\nDossier détecté : "+rootFolder.getName()+"\nselect.def : présent\nPersonnages (.def) : "+characters+"\nStages (.def) : "+stages+"\n\nStructure de base reconnue. La compatibilité des scripts, personnages et stages doit encore être vérifiée par IKEMEN GO.";
     new AlertDialog.Builder(this).setTitle("Analyse MUGEN réussie").setMessage(message)
       .setNegativeButton("Fermer",null)
       .setPositiveButton("COPIER VERS IKEMEN GO",(d,w)->{
