@@ -469,8 +469,18 @@ public class MainActivity extends Activity {
     }
   }
   void extractSevenZ(Uri source,String displayName,String itemId){extractExternalArchive(source,displayName,itemId,"7z");}
-  void extractRar(Uri source,String displayName,String itemId){extractExternalArchive(source,displayName,itemId,"rar");}
-  void extractExternalArchive(Uri source,String displayName,String itemId,String format){
+  void extractRar(Uri source,String displayName,String itemId){
+    EditText password=new EditText(this);
+    password.setSingleLine(true);
+    password.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+    password.setHint("Mot de passe (laisser vide si aucun)");
+    new AlertDialog.Builder(this).setTitle("Extraction RAR").setMessage("Si l’archive est protégée, saisis son mot de passe. Sinon, laisse le champ vide.")
+      .setView(password).setNegativeButton("Annuler",null)
+      .setPositiveButton("Extraire",(d,w)->extractExternalArchive(source,displayName,itemId,"rar",password.getText().toString()))
+      .show();
+  }
+  void extractExternalArchive(Uri source,String displayName,String itemId,String format){extractExternalArchive(source,displayName,itemId,format,"");}
+  void extractExternalArchive(Uri source,String displayName,String itemId,String format,String password){
     final String targetModule=module;
     final SharedPreferences targetPrefs=getSharedPreferences("chano_"+targetModule,MODE_PRIVATE);
     final File destination=new File(getFilesDir(),"imports/"+targetModule+"/"+safeName(displayName)+"_"+itemId.substring(0,8));
@@ -497,13 +507,13 @@ public class MainActivity extends Activity {
             }
           }
         }else{
-          try(Archive rar=new Archive(archiveFile)){
-            if(rar.isPasswordProtected())throw new java.io.IOException("Cette archive RAR est protégée par mot de passe. La saisie du mot de passe n'est pas encore disponible.");
+          try(Archive rar=new Archive(archiveFile,password==null||password.isEmpty()?null:password)){
+            if(rar.isEncrypted()&&(password==null||password.isEmpty()))throw new java.io.IOException("Cette archive est protégée par mot de passe. Relance l’extraction et saisis le mot de passe.");
             if(rar.hasBrokenHeaders())throw new java.io.IOException("Les en-têtes RAR sont endommagés ou incomplets.");
             FileHeader header;
             while((header=rar.nextFileHeader())!=null){
               if(++totals[0]>10000)throw new java.io.IOException("Limite de 10 000 éléments atteinte.");
-              if(header.isEncrypted())throw new java.io.IOException("Un fichier de cette archive est chiffré et nécessite un mot de passe.");
+              if(header.isEncrypted()&&(password==null||password.isEmpty()))throw new java.io.IOException("Un fichier de cette archive est chiffré. Relance l’extraction et saisis le mot de passe.");
               String entryName=header.getFileName();
               File out=archiveOutput(destination,entryName);if(out==null)continue;
               if(header.isDirectory()){if(!out.isDirectory()&&!out.mkdirs())throw new java.io.IOException("Création de dossier impossible : "+entryName);}
