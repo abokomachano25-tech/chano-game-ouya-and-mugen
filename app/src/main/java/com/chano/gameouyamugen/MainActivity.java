@@ -223,7 +223,7 @@ public class MainActivity extends Activity {
   void showFormats(){
     String message=module.equals("ouya")
       ?"APK : applications Android/OUYA. XAPK, APKS, OBB et données : nécessitent un traitement adapté. La compatibilité dépend d'Android, de l'architecture et de la signature."
-      :"MUGEN PC : dossiers, ZIP, 7Z et RAR (extraction intégrée), personnages, stages et ressources. Les archives extraites sont copiées vers un dossier partagé puis ouvertes depuis IKEMEN GO. APK Android : installés séparément avec confirmation. Les EXE Windows ne se lancent pas directement sur Android. Les archives chiffrées ou protégées par mot de passe ne sont pas garanties.";
+      :"MUGEN PC : dossiers, ZIP, 7Z et RAR (extraction intégrée), personnages, stages et ressources. Pour RAR, saisis le mot de passe si nécessaire. Les archives extraites sont copiées vers un dossier partagé puis ouvertes depuis IKEMEN GO. APK Android : installés séparément avec confirmation. Les EXE Windows ne se lancent pas directement sur Android. Les archives multi-volumes peuvent nécessiter toutes leurs parties.";
     new AlertDialog.Builder(this).setTitle("Formats — "+module.toUpperCase()).setMessage(message+"\n\nImporter un fichier ne garantit pas son exécution.").setPositiveButton("OK",null).show();
   }
   static final int PICK_GAME_FILE=731;
