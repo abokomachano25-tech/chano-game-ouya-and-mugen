@@ -48,11 +48,39 @@ public class MainActivity extends Activity {
   String pendingMugenName="";
   String pendingMugenExtractedPath="";
   @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);home();}
-  TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(12,12,12,12);return t;}
-  void base(String title){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(28,24,28,24);root.setBackgroundColor(0xff090d1d);sc.addView(root);setContentView(sc);TextView h=text(title,30,Color.WHITE);h.setGravity(Gravity.CENTER);root.addView(h);TextView sub=text("CHANO GAME OUYA AND MUGEN • Android TV",14,0xffaab5d0);sub.setGravity(Gravity.CENTER);root.addView(sub);}
-  void note(String s){root.addView(text(s,16,0xffd0d8ec));}
-  void button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(17);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff202b46));b.setOnClickListener(v->r.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,8,0,8);root.addView(b,lp);}
-  void home(){base("CHANO GAME\nOUYA AND MUGEN");note("OUYA : gestion des jeux Android compatibles. MUGEN : moteur IKEMEN GO intégré directement dans CHANO.");button("OUVRIR CHANO OUYA",()->module("ouya"));button("OUVRIR CHANO MUGEN",()->module("mugen"));button("DÉTECTER LES MANETTES",this::showPads);button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);note("CHANO MUGEN utilise le moteur IKEMEN GO embarqué dans cette application : aucune deuxième installation.");}
+  TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(14,12,14,12);return t;}
+  android.graphics.drawable.GradientDrawable panel(int top,int bottom,int stroke){
+    android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{top,bottom});
+    d.setCornerRadius(22f);d.setStroke(2,stroke);return d;
+  }
+  void base(String title){
+    ScrollView sc=new ScrollView(this);sc.setFillViewport(true);
+    root=new LinearLayout(this);root.setOrientation(1);root.setPadding(24,22,24,28);
+    root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xff080d20,0xff101a35,0xff080b18}));
+    sc.addView(root);setContentView(sc);
+    TextView brand=text("CHANO  ✦  GAME CENTER",25,0xfff7f8ff);brand.setGravity(Gravity.CENTER);brand.setTypeface(null,1);root.addView(brand);
+    TextView sub=text("OUYA  •  MUGEN / IKEMEN GO  •  ANDROID TV",12,0xff67d9ff);sub.setGravity(Gravity.CENTER);root.addView(sub);
+    TextView h=text(title,26,0xffffffff);h.setGravity(Gravity.CENTER);h.setTypeface(null,1);h.setPadding(14,22,14,16);h.setBackground(panel(0xff25205b,0xff111a39,0xff6c4bdb));
+    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.setMargins(0,18,0,12);root.addView(h,hp);
+  }
+  void note(String s){TextView t=text(s,15,0xffdce7ff);t.setBackground(panel(0xff182747,0xff111b31,0xff304d79));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,7,0,9);root.addView(t,p);}
+  void button(String s,Runnable r){
+    Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(16);b.setTypeface(null,1);b.setTextColor(0xfff7f8ff);
+    b.setMinHeight(58);b.setPadding(18,12,18,12);b.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);b.setFocusable(true);b.setFocusableInTouchMode(true);
+    b.setBackground(panel(0xff263d70,0xff182644,0xff536fc0));b.setElevation(3f);
+    b.setOnFocusChangeListener((v,focused)->b.setBackground(panel(focused?0xff693fe0:0xff263d70,focused?0xff30206f:0xff182644,focused?0xff8ce8ff:0xff536fc0)));
+    b.setOnClickListener(v->r.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,7,0,7);root.addView(b,lp);
+  }
+  void home(){
+    base("ACCUEIL");
+    note("UNE SEULE APPLICATION • DEUX UNIVERS DE JEU\nOUYA : applications Android compatibles. MUGEN : moteur IKEMEN GO intégré directement dans CHANO.");
+    button("🎮   OUVRIR CHANO OUYA",()->module("ouya"));
+    button("⚔️   OUVRIR CHANO MUGEN",()->module("mugen"));
+    button("🎛️   DÉTECTER LES MANETTES",this::showPads);
+    button("📺   COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);
+    note("MODE HORS LIGNE • COMMANDES EN FRANÇAIS • MANETTES USB / BLUETOOTH");
+  }
+
   ArrayList<InputDevice> gamepads(){
     ArrayList<InputDevice> list=new ArrayList<>();
     for(int id:InputDevice.getDeviceIds()){InputDevice d=InputDevice.getDevice(id);if(d!=null&&(d.getSources()&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0)list.add(d);}
