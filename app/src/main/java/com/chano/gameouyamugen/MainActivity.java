@@ -497,21 +497,25 @@ public class MainActivity extends Activity {
             }
           }
         }else{
-          Archive rar=new Archive(new java.io.FileInputStream(archiveFile));
-          try{
+          try(Archive rar=new Archive(archiveFile)){
+            if(rar.isPasswordProtected())throw new java.io.IOException("Cette archive RAR est protégée par mot de passe. La saisie du mot de passe n'est pas encore disponible.");
+            if(rar.hasBrokenHeaders())throw new java.io.IOException("Les en-têtes RAR sont endommagés ou incomplets.");
             FileHeader header;
             while((header=rar.nextFileHeader())!=null){
               if(++totals[0]>10000)throw new java.io.IOException("Limite de 10 000 éléments atteinte.");
-              File out=archiveOutput(destination,header.getFileName());if(out==null)continue;
-              if(header.isDirectory()){if(!out.isDirectory()&&!out.mkdirs())throw new java.io.IOException("Création de dossier impossible.");}
+              if(header.isEncrypted())throw new java.io.IOException("Un fichier de cette archive est chiffré et nécessite un mot de passe.");
+              String entryName=header.getFileName();
+              File out=archiveOutput(destination,entryName);if(out==null)continue;
+              if(header.isDirectory()){if(!out.isDirectory()&&!out.mkdirs())throw new java.io.IOException("Création de dossier impossible : "+entryName);}
               else{
                 try(InputStream entry=rar.getInputStream(header)){
-                  if(entry==null)throw new java.io.IOException("Impossible de lire une entrée RAR.");
+                  if(entry==null)throw new java.io.IOException("Impossible de lire l'entrée RAR : "+entryName);
                   copyArchiveEntry(entry,out,totals);
                 }
               }
             }
-          }finally{try{rar.close();}catch(Exception ignored){}}
+            if(totals[0]==0)throw new java.io.IOException("Aucun fichier exploitable trouvé. Vérifie que l'archive n'est pas multi-volume ou endommagée.");
+          }
         }
         ok=true;message="Extraction "+format.toUpperCase()+" terminée : "+totals[0]+" élément(s), "+(totals[1]/(1024*1024))+" Mo.";
       }catch(Exception e){
