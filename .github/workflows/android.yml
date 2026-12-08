@@ -28,7 +28,7 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Recuperer et embarquer IKEMEN GO dans le seul APK CHANO
+      - name: Recuperer et embarquer IKEMEN GO et son contenu de demonstration
         shell: bash
         run: |
           set -euo pipefail
@@ -67,6 +67,19 @@ jobs:
           cp -a /tmp/ikemen-unpacked/assets/. app/src/main/assets/
           cp -a /tmp/ikemen-unpacked/lib/arm64-v8a/*.so app/src/main/jniLibs/arm64-v8a/
 
+          # Ajouter les ressources officielles du screenpack et le roster de demonstration.
+          curl --fail --location --retry 3 https://github.com/ikemen-engine/Ikemen-GO-Screenpack/archive/refs/heads/master.zip --output /tmp/ikemen-screenpack.zip
+          unzip -q /tmp/ikemen-screenpack.zip -d /tmp
+          SCREENPACK=/tmp/Ikemen-GO-Screenpack-master
+          for folder in chars data font sound stages video; do
+            if [ -d "$SCREENPACK/$folder" ]; then
+              mkdir -p "app/src/main/assets/$folder"
+              cp -a "$SCREENPACK/$folder/." "app/src/main/assets/$folder/"
+            fi
+          done
+          cp "$SCREENPACK/LICENCE.txt" app/src/main/assets/CHANO_SCREENPACK_LICENCE.txt
+          cp "$SCREENPACK/README.md" app/src/main/assets/CHANO_SCREENPACK_CREDITS.txt
+
           if grep -RIl 'org.ikemen_engine.ikemen_go.R' app/src/main/java/org/libsdl/app; then
             grep -RIl 'org.ikemen_engine.ikemen_go.R' app/src/main/java/org/libsdl/app | xargs -r sed -i 's/org\.ikemen_engine\.ikemen_go\.R/com.chano.gameouyamugen.R/g'
           fi
@@ -76,16 +89,29 @@ jobs:
           test -s app/src/main/assets/manifest.txt
           test -s app/src/main/jniLibs/arm64-v8a/libmain.so
 
-          CHAR_COUNT=$(find app/src/main/assets -type f -iname '*.def' | grep -E '/chars/[^/]+/[^/]+\.def$' | wc -l || true)
-          STAGE_COUNT=$(find app/src/main/assets -type f -iname '*.def' | grep -E '/stages/[^/]+\.def$' | wc -l || true)
-          echo "Fichiers de personnages détectés : $CHAR_COUNT"
-          echo "Fichiers de stages détectés : $STAGE_COUNT"
-          echo "Les contenus fournis par des tiers restent soumis à leurs licences. Aucun jeu commercial n’est ajouté automatiquement."
+          # Regenerer le manifeste : toutes les ressources ajoutees doivent etre extraites au premier lancement.
+          {
+            find app/src/main/assets -mindepth 1 -type d -printf '%P/\n'
+            find app/src/main/assets -type f ! -name manifest.txt -printf '%P\n'
+          } | sort -u > /tmp/chano-assets-manifest.txt
+          cp /tmp/chano-assets-manifest.txt app/src/main/assets/manifest.txt
+
+          CHAR_COUNT=$(find app/src/main/assets/chars -type f -iname '*.def' 2>/dev/null | wc -l || true)
+          STAGE_COUNT=$(find app/src/main/assets/stages -type f -iname '*.def' 2>/dev/null | wc -l || true)
+          echo "Fichiers de personnages de demonstration : $CHAR_COUNT"
+          echo "Fichiers de stages de demonstration : $STAGE_COUNT"
+          if [ "$CHAR_COUNT" -lt 1 ] || [ "$STAGE_COUNT" -lt 1 ]; then
+            echo "Le contenu de demonstration IKEMEN est incomplet."
+            exit 1
+          fi
+
+          # Garder une trace des licences et credits dans l'APK.
+          echo "IKEMEN GO (MIT) + screenpack (CC BY 3.0 et elements Elecbyte non commerciaux) ; voir les fichiers de licence integres." > app/src/main/assets/CHANO_CONTENT_CREDITS.txt
 
       - name: Compiler l’unique APK CHANO
         run: gradle assembleDebug
 
-      - name: Verifier que l’APK CHANO contient le moteur natif
+      - name: Verifier le moteur et le contenu integres
         shell: bash
         run: |
           set -euo pipefail
@@ -93,11 +119,14 @@ jobs:
           test -s "$APK"
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libmain.so'
           unzip -l "$APK" | grep -q 'assets/manifest.txt'
+          unzip -l "$APK" | grep -q 'assets/chars/kfm_zss/kfm_zss.def'
+          unzip -l "$APK" | grep -q 'assets/stages/stage1.def'
+          unzip -l "$APK" | grep -q 'assets/CHANO_SCREENPACK_LICENCE.txt'
           if unzip -l "$APK" | grep -q 'assets/ikemen-go.apk'; then
             echo "Un APK compagnon ne doit pas être embarqué."
             exit 1
           fi
-          echo "Vérification OK : moteur IKEMEN natif inclus dans l’APK CHANO."
+          echo "Vérification OK : moteur natif, personnages, stages et licences inclus dans le seul APK CHANO."
 
       - name: Publier l’APK unique
         uses: actions/upload-artifact@v4
