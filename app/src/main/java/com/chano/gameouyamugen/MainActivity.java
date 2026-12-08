@@ -286,7 +286,9 @@ public class MainActivity extends Activity {
     }else if(resultCode==RESULT_OK&&data!=null&&requestCode==PICK_GAME_FOLDER&&data.getData()!=null){
       Uri tree=data.getData();try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}
       addFolderEntry(tree);library();
-    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==COPY_MUGEN_DESTINATION){\n      Uri destination=data.getData();try{getContentResolver().takePersistableUriPermission(destination,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}\n      if(!pendingMugenExtractedPath.isEmpty()){copyExtractedMugenToSharedStorage(new File(pendingMugenExtractedPath),pendingMugenName,destination);pendingMugenExtractedPath="";pendingMugenName="";}
+    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==COPY_MUGEN_DESTINATION){
+      Uri destination=data.getData();try{getContentResolver().takePersistableUriPermission(destination,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}
+      if(!pendingMugenExtractedPath.isEmpty()){copyExtractedMugenToSharedStorage(new File(pendingMugenExtractedPath),pendingMugenName,destination);pendingMugenExtractedPath="";pendingMugenName="";}
       else if(!pendingMugenSource.isEmpty()){copyMugenFolderToSharedStorage(Uri.parse(pendingMugenSource),pendingMugenName,destination);pendingMugenSource="";pendingMugenName="";}\n    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==EXPORT_BACKUP){
       writeBackup(data.getData());
     }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==IMPORT_BACKUP){
