@@ -98,3 +98,11 @@ Ne pas annoncer une compatibilité complète avant les essais sur les appareils 
 - Les archives chiffrées/protégées par mot de passe et certaines variantes RAR ne sont pas garanties.
 - La compilation GitHub Actions n°104 (commit `ab8dd1437bbaa408afbf26aab7cfef3c778e0b99`) a réussi et a produit l'artefact `chano-game-ouya-mugen-debug-apk` (environ 61,2 Mo).
 - Les essais réels restent nécessaires : installation sur Android TV, extraction d'archives ZIP/7Z/RAR légales de test, copie des dossiers vers stockage partagé, ouverture dans IKEMEN GO, manettes physiques et deux joueurs.
+
+
+## Intégration IKEMEN directement dans CHANO — 8 décembre 2026
+- Objectif appliqué : une seule application à installer, CHANO GAME OUYA AND MUGEN.
+- Le bouton du module MUGEN ouvre directement l’activité SDL intégrée à CHANO ; il ne recherche plus le paquet Android compagnon et ne lance plus l’installateur de paquet.
+- La CI vérifie que l’APK final contient `lib/arm64-v8a/libmain.so` et les assets du moteur, et qu’il ne contient pas un APK compagnon `ikemen-go.apk`.
+- Pré-requis du moteur : Android 13 ou plus récent, ABI ARM64 et GPU compatible OpenGL ES 3.2 ou Vulkan. Le module OUYA reste disponible indépendamment sur les appareils qui ne répondent pas à ces pré-requis.
+- La CI doit encore réussir et le démarrage, le chargement d’un jeu, les manettes USB/Bluetooth et le mode deux joueurs doivent être testés sur le téléviseur cible. Une compilation réussie ne remplace pas ces essais.
