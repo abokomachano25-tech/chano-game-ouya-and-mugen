@@ -3,7 +3,7 @@
 Application Android TV en français avec deux bibliothèques séparées :
 
 - **CHANO OUYA** : importe des APK Android, demande à Android de les installer, puis permet de lancer les applications compatibles installées. Ce n'est pas un émulateur complet de la console OUYA.
-- **CHANO MUGEN** : importe des dossiers et archives de jeux MUGEN, extrait les archives prises en charge et prépare les dossiers pour le moteur IKEMEN GO. IKEMEN GO est intégré directement à l’APK CHANO : aucune deuxième application à installer.
+- **CHANO MUGEN** : importe des dossiers et archives de jeux MUGEN, extrait les archives prises en charge, vérifie la structure des jeux et prépare les dossiers pour le moteur IKEMEN GO. IKEMEN GO est intégré directement à l’APK CHANO : aucune deuxième application à installer. Le lancement du véritable moteur est séparé de la mini-démo arcade CHANO.
 
 Aucun jeu commercial, BIOS ou ROM commerciale n'est fourni. Le contenu de démonstration IKEMEN est intégré avec ses avis de licence : certains éléments du screenpack et les personnages Kung Fu Man relèvent des conditions non commerciales d'Elecbyte. Ne redistribue pas l'application dans un contexte commercial sans remplacer ces éléments par des ressources autorisées pour cet usage. Utilise uniquement des fichiers que tu es autorisé à utiliser.
 
@@ -25,7 +25,7 @@ Les archives sont extraites dans l'espace privé de CHANO. Pour les ouvrir dans 
 - Limite de 10 000 entrées et profondeur maximale de 16 niveaux.
 - Les chemins d'extraction sont vérifiés pour bloquer les chemins qui sortiraient du dossier de destination.
 - RAR : Junrar 8.1.1 prend en charge les formats RAR récents jusqu’à RAR 7. L’application demande un mot de passe si l’archive est protégée. Les archives multi-volumes doivent être importées avec toutes leurs parties ; une partie manquante empêche l’extraction.
-- Une archive importée n'est pas un jeu Android installé : le contenu doit être compatible avec IKEMEN GO.
+- Une archive importée n'est pas un jeu Android installé : le contenu doit être compatible avec IKEMEN GO. Après extraction, CHANO peut rechercher la structure `data/system.def`, `chars` et `stages`, puis compter les fichiers `.def` de personnages et de stages. Cette vérification confirme la structure de base, pas la compatibilité complète du jeu.
 
 ## IKEMEN GO et manettes
 
@@ -33,7 +33,7 @@ Le workflow GitHub Actions récupère la version Android officielle IKEMEN GO v1
 
 Le moteur est lancé dans une activité interne de CHANO MUGEN. Il n'y a pas d'APK compagnon, pas de paquet IKEMEN séparé et pas de confirmation d'installation supplémentaire.
 
-La manette tactile Safari est servie par le moteur IKEMEN intégré sur le port local 8766. Sa disposition reprend les boutons PlayStation : △ en haut, □ à gauche, ○ à droite et × en bas. P1 et P2 disposent de commandes séparées. Les manettes USB/Bluetooth sont gérées par IKEMEN/SDL selon leur compatibilité. **Le fonctionnement doit encore être testé sur les téléviseurs et manettes réels.**
+La manette tactile Safari est servie par le moteur IKEMEN intégré sur le port local 8766. Sa disposition reprend les boutons PlayStation : △ en haut, □ à gauche, ○ à droite et × en bas. P1 et P2 disposent de commandes séparées. Les manettes USB/Bluetooth sont transmises à IKEMEN/SDL selon leur compatibilité ; les attributions des boutons se règlent dans les options du moteur (Input Config). La configuration des manettes de la mini-démo CHANO est indépendante. **Le fonctionnement doit encore être testé sur les téléviseurs et manettes réels.**
 
 La version IKEMEN GO utilisée indique les prérequis Android 13+, ARM64 et GPU OpenGL ES 3.2 ou Vulkan. Les appareils plus anciens ou différents ne sont pas garantis compatibles.
 
