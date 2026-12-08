@@ -689,7 +689,7 @@ public class MainActivity extends Activity {
     int stages=countDefinitionFiles(new File(rootFolder,"stages"));
     boolean hasSelect=new File(new File(rootFolder,"data"),"select.def").isFile();
     final String gameTitle=title;
-    String message="Jeu : "+gameTitle+"\nDossier détecté : "+rootFolder.getName()+"\nselect.def : présent\nPersonnages (.def) : "+characters+"\nStages (.def) : "+stages+"\n\nStructure de base reconnue. La compatibilité des scripts, personnages et stages doit encore être vérifiée par IKEMEN GO.";
+    String message="Jeu : "+gameTitle+"\nDossier détecté : "+rootFolder.getName()+"\nselect.def : "+(hasSelect?"présent":"absent")+"\nPersonnages (.def) : "+characters+"\nStages (.def) : "+stages+"\n\nStructure de base reconnue. La compatibilité des scripts, personnages et stages doit encore être vérifiée par IKEMEN GO.";
     new AlertDialog.Builder(this).setTitle("Analyse MUGEN réussie").setMessage(message)
       .setNegativeButton("Fermer",null)
       .setPositiveButton("COPIER VERS IKEMEN GO",(d,w)->{
