@@ -249,10 +249,10 @@ public class MainActivity extends Activity {
   static final int IMPORT_BACKUP=734;
   void library(){
     base("BIBLIOTHÈQUE — "+module.toUpperCase());
-    note("Importation de nombreux types de fichiers. La possibilité de les lancer dépend du moteur compatible.");
+    note(module.equals("mugen")?"Comme PPSSPP : importe tes jeux MUGEN, transfère leur dossier vers un emplacement partagé, puis lance IKEMEN GO pour charger le jeu. Les fichiers PC ne sont pas installés comme des APK.":"Importe les APK Android, installe-les avec l’autorisation Android, puis lance les jeux depuis la bibliothèque.");
     button("FORMATS ET COMPATIBILITÉ",this::showFormats);
     button("IMPORTER UN OU PLUSIEURS FICHIERS",this::pickGameFile);
-    if(module.equals("mugen"))button("IMPORTER UN DOSSIER MUGEN",this::pickGameFolder);
+    if(module.equals("mugen")){button("IMPORTER UN DOSSIER MUGEN",this::pickGameFolder);button("COPIER UN DOSSIER VERS IKEMEN GO ET JOUER",this::chooseMugenFolderToCopy);}
     button("RECHERCHER DANS LA BIBLIOTHÈQUE",this::searchLibrary);
     button("AJOUTER UNE FICHE DE JEU",()->addGame(null,null));
     JSONArray a=libraryData();
@@ -285,7 +285,7 @@ public class MainActivity extends Activity {
     }else if(resultCode==RESULT_OK&&data!=null&&requestCode==PICK_GAME_FOLDER&&data.getData()!=null){
       Uri tree=data.getData();try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}
       addFolderEntry(tree);library();
-    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==EXPORT_BACKUP){
+    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==COPY_MUGEN_DESTINATION){\n      Uri destination=data.getData();try{getContentResolver().takePersistableUriPermission(destination,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}\n      if(!pendingMugenSource.isEmpty()){copyMugenFolderToSharedStorage(Uri.parse(pendingMugenSource),pendingMugenName,destination);pendingMugenSource="";pendingMugenName="";}\n    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==EXPORT_BACKUP){
       writeBackup(data.getData());
     }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==IMPORT_BACKUP){
       readBackup(data.getData());
