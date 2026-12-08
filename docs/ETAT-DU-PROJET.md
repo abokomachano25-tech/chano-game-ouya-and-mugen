@@ -15,7 +15,7 @@
 - La page Safari permet de sélectionner Joueur 1 ou Joueur 2, avec commandes directionnelles et boutons d'action.
 - Pour MUGEN, la manette Safari propose maintenant les symboles PlayStation (Carré, Triangle, Rond, Croix), L1/R1, L2/R2, SELECT et START ; Carré déclenche le coup rapide, Triangle le coup puissant, Rond la défense et START la pause.
 - La bibliothèque permet de sélectionner plusieurs fichiers à la fois et d'enregistrer un dossier MUGEN via le sélecteur Android.
-- Les archives ZIP peuvent être extraites dans l'espace privé de l'application avec protection contre les chemins malveillants et limites de sécurité (10 000 entrées, 512 Mo décompressés).
+- Les archives ZIP, 7Z et RAR peuvent être extraites dans l'espace privé de l'application. Les chemins d'extraction sont contrôlés ; limites : 10 000 entrées, profondeur 16 niveaux et 512 Mo décompressés.
 - Les dossiers MUGEN peuvent être analysés récursivement (profondeur maximale 12, jusqu'à 3 000 éléments) pour indexer les ressources via leurs URI Android.
 - Les archives ZIP peuvent être extraites dans l'espace privé de l'application avec protection contre les chemins malveillants et limites de sécurité (10 000 entrées, 512 Mo décompressés).
 - Pour un fichier APK, la fiche propose d'ouvrir l'installateur Android système : l'installation reste explicitement confirmée par l'utilisateur et soumise aux contrôles Android.
@@ -45,8 +45,6 @@ Le serveur écoute sur le port local 8765 pendant la partie. Il est destiné à 
 ## Limites et étapes restantes
 - Les jeux intégrés sont des prototypes CHANO originaux, pas des émulateurs complets de la console OUYA ni le moteur officiel MUGEN.
 - La bibliothèque accepte la sélection de nombreux types de fichiers, mais cela ne garantit pas leur exécution. Les APK, archives, dossiers et fichiers PC nécessitent chacun un traitement adapté ; les EXE Windows ne s'exécutent pas directement sur Android.
-- L'extraction intégrée concerne actuellement ZIP uniquement ; 7Z et RAR nécessitent encore un moteur dédié.
-- L'extraction intégrée concerne actuellement ZIP uniquement ; 7Z et RAR restent à intégrer.
 - Les ressources indexées dans les dossiers MUGEN ne sont pas encore chargées par un moteur MUGEN.
 - La bibliothèque sait enregistrer les fichiers sélectionnés, mais elle ne lance pas encore directement les jeux importés. L'exécution OUYA/MUGEN nécessite l'intégration d'un moteur compatible.
 - Les fichiers importés doivent provenir de sources légales ; aucun jeu commercial ni BIOS n'est fourni.
@@ -73,7 +71,7 @@ Ne pas annoncer une compatibilité complète avant les essais sur les appareils 
 - Configuration minimale indiquée par l'amont : Android 13/API 33, ARM64, GPU OpenGL ES 3.2 ou Vulkan. Les appareils ne remplissant pas ces conditions ne sont pas garantis compatibles.
 - CHANO OUYA présente les applications Android installées et lançables, afin d'ouvrir les jeux OUYA/Android compatibles après installation. Cela ne constitue pas une émulation de la console OUYA ni de ses services propriétaires.
 - À faire ensuite : passerelle sécurisée pour importer les dossiers MUGEN vers l'espace de contenu IKEMEN, relier les sauvegardes, tester deux manettes physiques et vérifier le fonctionnement sur plusieurs téléviseurs.
-- La manette Safari CHANO n'est pas encore connectée à l'entrée du moteur IKEMEN. Le multijoueur du moteur dépend des périphériques pris en charge par IKEMEN/SDL.
+- La manette Safari CHANO possède maintenant une passerelle vers l'entrée du moteur IKEMEN ; le fonctionnement réel et la correspondance des touches restent à tester. Le multijoueur dépend aussi des périphériques pris en charge par IKEMEN/SDL.
 
 
 ## Passerelle de contenu MUGEN — ajout du 7 décembre 2026
@@ -89,4 +87,14 @@ Ne pas annoncer une compatibilité complète avant les essais sur les appareils 
 - CHANO affiche l'adresse locale à ouvrir dans Safari avant de lancer le moteur. La page de manette est servie par IKEMEN lui-même, afin de ne pas dépendre du processus CHANO resté en arrière-plan.
 - Correspondance actuelle : P1 flèches + A/S/D/Z/Q/W/E/R ; P2 I/K/J/L + U/O/P/M + 1/2/3/4/5/6. Les touches doivent correspondre à la configuration clavier active dans IKEMEN ; un test réel sur téléviseur est requis.
 - Le serveur est accessible sur le réseau local sans authentification. Utilise uniquement un Wi-Fi ou point d'accès de confiance et ne redirige pas le port 8766 vers Internet.
-- L'intégration doit encore passer la compilation CI et les essais sur appareil. Le support de la manette distante ne doit pas être annoncé comme validé avant ces étapes.
+- La compilation CI n°104 a réussi avec le wrapper IKEMEN modifié. Le support de la manette distante n'est pas considéré comme validé avant les essais sur appareil.
+
+
+## Extraction ZIP, 7Z et RAR — ajout du 8 décembre 2026
+- La bibliothèque CHANO MUGEN propose une action d'extraction dédiée selon l'extension du fichier : ZIP, 7Z ou RAR.
+- 7Z utilise Apache Commons Compress avec XZ ; RAR utilise Junrar. Les archives sont d'abord copiées dans le cache pour permettre l'accès aléatoire requis par le lecteur 7Z/RAR.
+- Les contenus extraits sont rangés dans un dossier privé propre à chaque élément de bibliothèque et leur chemin est enregistré pour pouvoir les transférer ensuite vers le stockage partagé IKEMEN.
+- Protections : archive source maximale de 512 Mo, sortie décompressée maximale de 512 Mo, 10 000 entrées, profondeur maximale de 16 niveaux et vérification des chemins canoniques contre les sorties du dossier.
+- Les archives chiffrées/protégées par mot de passe et certaines variantes RAR ne sont pas garanties.
+- La compilation GitHub Actions n°104 (commit `ab8dd1437bbaa408afbf26aab7cfef3c778e0b99`) a réussi et a produit l'artefact `chano-game-ouya-mugen-debug-apk` (environ 61,2 Mo).
+- Les essais réels restent nécessaires : installation sur Android TV, extraction d'archives ZIP/7Z/RAR légales de test, copie des dossiers vers stockage partagé, ouverture dans IKEMEN GO, manettes physiques et deux joueurs.
