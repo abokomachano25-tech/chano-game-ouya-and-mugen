@@ -14,7 +14,7 @@
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <uses-feature android:name="android.hardware.joystick" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="CHANO GAME OUYA AND MUGEN" android:usesCleartextTraffic="false">
+    <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="CHANO GAME OUYA AND MUGEN" android:usesCleartextTraffic="true">
         <activity android:name=".GameActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity
             android:name="org.libsdl.app.SDLActivity"
