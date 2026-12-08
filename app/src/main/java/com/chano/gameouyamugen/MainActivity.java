@@ -671,11 +671,12 @@ public class MainActivity extends Activity {
     }
     int characters=countDefinitionFiles(new File(rootFolder,"chars"));
     int stages=countDefinitionFiles(new File(rootFolder,"stages"));
-    String message="Jeu : "+title+"\\nDossier détecté : "+rootFolder.getName()+"\\nPersonnages (.def) : "+characters+"\\nStages (.def) : "+stages+"\\n\\nStructure de jeu reconnue. La compatibilité des scripts, personnages et stages doit encore être vérifiée par IKEMEN GO.";
+    final String gameTitle=title;
+    String message="Jeu : "+gameTitle+"\nDossier détecté : "+rootFolder.getName()+"\nPersonnages (.def) : "+characters+"\nStages (.def) : "+stages+"\n\nStructure de jeu reconnue. La compatibilité des scripts, personnages et stages doit encore être vérifiée par IKEMEN GO.";
     new AlertDialog.Builder(this).setTitle("Analyse MUGEN réussie").setMessage(message)
       .setNegativeButton("Fermer",null)
       .setPositiveButton("COPIER VERS IKEMEN GO",(d,w)->{
-        pendingMugenExtractedPath=rootFolder.getAbsolutePath();pendingMugenName=title;
+        pendingMugenExtractedPath=rootFolder.getAbsolutePath();pendingMugenName=gameTitle;
         Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try{startActivityForResult(picker,COPY_MUGEN_DESTINATION);}
