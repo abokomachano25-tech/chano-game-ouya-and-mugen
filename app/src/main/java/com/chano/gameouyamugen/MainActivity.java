@@ -35,6 +35,10 @@ import java.util.ArrayDeque;
 import java.util.List;
 import java.util.HashSet;
 import android.provider.DocumentsContract;
+import org.apache.commons.compress.archivers.sevenz.SevenZFile;
+import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
+import com.github.junrar.Archive;
+import com.github.junrar.rarfile.FileHeader;
 
 public class MainActivity extends Activity {
   LinearLayout root;
@@ -289,7 +293,8 @@ public class MainActivity extends Activity {
     }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==COPY_MUGEN_DESTINATION){
       Uri destination=data.getData();try{getContentResolver().takePersistableUriPermission(destination,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}
       if(!pendingMugenExtractedPath.isEmpty()){copyExtractedMugenToSharedStorage(new File(pendingMugenExtractedPath),pendingMugenName,destination);pendingMugenExtractedPath="";pendingMugenName="";}
-      else if(!pendingMugenSource.isEmpty()){copyMugenFolderToSharedStorage(Uri.parse(pendingMugenSource),pendingMugenName,destination);pendingMugenSource="";pendingMugenName="";}\n    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==EXPORT_BACKUP){
+      else if(!pendingMugenSource.isEmpty()){copyMugenFolderToSharedStorage(Uri.parse(pendingMugenSource),pendingMugenName,destination);pendingMugenSource="";pendingMugenName="";}
+    }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==EXPORT_BACKUP){
       writeBackup(data.getData());
     }else if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==IMPORT_BACKUP){
       readBackup(data.getData());
@@ -456,6 +461,97 @@ public class MainActivity extends Activity {
       });
     }).start();
   }
+
+  File copyArchiveToCache(Uri source,String suffix)throws Exception{
+    File folder=new File(getCacheDir(),"archive-imports");if(!folder.exists()&&!folder.mkdirs())throw new java.io.IOException("Dossier temporaire indisponible.");
+    File archiveFile=File.createTempFile("chano_",suffix,folder);
+    try(InputStream in=getContentResolver().openInputStream(source);FileOutputStream out=new FileOutputStream(archiveFile)){
+      if(in==null)throw new java.io.IOException("Fichier source inaccessible.");
+      byte[] buffer=new byte[32768];int n;long total=0;
+      while((n=in.read(buffer))!=-1){total+=n;if(total>536870912L)throw new java.io.IOException("L’archive dépasse la limite de 512 Mo.");out.write(buffer,0,n);}
+    }catch(Exception e){archiveFile.delete();throw e;}
+    return archiveFile;
+  }
+  File archiveOutput(File destination,String entryName)throws Exception{
+    if(entryName==null||entryName.trim().isEmpty())return null;
+    String normalized=entryName.replace('\\','/');
+    File out=new File(destination,normalized);
+    String root=destination.getCanonicalPath()+File.separator;
+    String path=out.getCanonicalPath();
+    if(!path.startsWith(root))throw new java.io.IOException("Chemin interdit détecté dans l’archive.");
+    int depth=normalized.split("/").length;
+    if(depth>16)throw new java.io.IOException("Profondeur maximale de 16 dossiers atteinte.");
+    return out;
+  }
+  void copyArchiveEntry(InputStream in,File out,long[] totals)throws Exception{
+    File parent=out.getParentFile();if(parent!=null&&!parent.isDirectory()&&!parent.mkdirs())throw new java.io.IOException("Création de dossier impossible.");
+    try(FileOutputStream stream=new FileOutputStream(out)){
+      byte[] buffer=new byte[16384];int n;
+      while((n=in.read(buffer))!=-1){totals[1]+=n;if(totals[1]>536870912L)throw new java.io.IOException("Limite de 512 Mo décompressés atteinte.");stream.write(buffer,0,n);}
+    }
+  }
+  void extractSevenZ(Uri source,String displayName,String itemId){extractExternalArchive(source,displayName,itemId,"7z");}
+  void extractRar(Uri source,String displayName,String itemId){extractExternalArchive(source,displayName,itemId,"rar");}
+  void extractExternalArchive(Uri source,String displayName,String itemId,String format){
+    final String targetModule=module;
+    final SharedPreferences targetPrefs=getSharedPreferences("chano_"+targetModule,MODE_PRIVATE);
+    final File destination=new File(getFilesDir(),"imports/"+targetModule+"/"+safeName(displayName)+"_"+itemId.substring(0,8));
+    new Thread(()->{
+      boolean ok=false;String message="";File archiveFile=null;long[] totals={0,0};
+      try{
+        if(destination.exists())deleteTree(destination);
+        if(!destination.mkdirs()&&!destination.isDirectory())throw new java.io.IOException("Impossible de créer le dossier d’extraction.");
+        archiveFile=copyArchiveToCache(source,format.equals("7z")?".7z":".rar");
+        if(format.equals("7z")){
+          try(SevenZFile sevenZ=new SevenZFile(archiveFile)){
+            SevenZArchiveEntry entry;
+            byte[] buffer=new byte[16384];
+            while((entry=sevenZ.getNextEntry())!=null){
+              if(++totals[0]>10000)throw new java.io.IOException("Limite de 10 000 éléments atteinte.");
+              File out=archiveOutput(destination,entry.getName());if(out==null)continue;
+              if(entry.isDirectory()){if(!out.isDirectory()&&!out.mkdirs())throw new java.io.IOException("Création de dossier impossible.");}
+              else{
+                File parent=out.getParentFile();if(parent!=null&&!parent.isDirectory()&&!parent.mkdirs())throw new java.io.IOException("Création de dossier impossible.");
+                try(FileOutputStream stream=new FileOutputStream(out)){
+                  int n;while((n=sevenZ.read(buffer))!=-1){totals[1]+=n;if(totals[1]>536870912L)throw new java.io.IOException("Limite de 512 Mo décompressés atteinte.");stream.write(buffer,0,n);}
+                }
+              }
+            }
+          }
+        }else{
+          Archive rar=new Archive(new java.io.FileInputStream(archiveFile));
+          try{
+            FileHeader header;
+            while((header=rar.nextFileHeader())!=null){
+              if(++totals[0]>10000)throw new java.io.IOException("Limite de 10 000 éléments atteinte.");
+              File out=archiveOutput(destination,header.getFileName());if(out==null)continue;
+              if(header.isDirectory()){if(!out.isDirectory()&&!out.mkdirs())throw new java.io.IOException("Création de dossier impossible.");}
+              else{
+                try(InputStream entry=rar.getInputStream(header)){
+                  if(entry==null)throw new java.io.IOException("Impossible de lire une entrée RAR.");
+                  copyArchiveEntry(entry,out,totals);
+                }
+              }
+            }
+          }finally{try{rar.close();}catch(Exception ignored){}}
+        }
+        ok=true;message="Extraction "+format.toUpperCase()+" terminée : "+totals[0]+" élément(s), "+(totals[1]/(1024*1024))+" Mo.";
+      }catch(Exception e){
+        deleteTree(destination);
+        message="Extraction "+format.toUpperCase()+" interrompue : "+(e.getMessage()==null?"archive illisible ou format non pris en charge":e.getMessage());
+      }finally{if(archiveFile!=null)archiveFile.delete();}
+      final boolean success=ok;final String result=message;final String path=destination.getAbsolutePath();
+      runOnUiThread(()->{
+        if(success){
+          JSONArray data;try{data=new JSONArray(targetPrefs.getString("library","[]"));}catch(Exception e){data=new JSONArray();}
+          for(int i=0;i<data.length();i++){JSONObject item=data.optJSONObject(i);if(item!=null&&itemId.equals(item.optString("id"))){try{item.put("extractedPath",path);item.put("kind","Archive "+format.toUpperCase()+" extraite");}catch(Exception ignored){}break;}}
+          targetPrefs.edit().putString("library",data.toString()).apply();
+        }
+        new AlertDialog.Builder(this).setTitle("Importation "+format.toUpperCase()).setMessage(result).setPositiveButton("OK",(d,w)->{if(targetModule.equals(module))library();}).show();
+      });
+    }).start();
+  }
+
   String safeName(String name){String clean=(name==null?"archive":name).replaceAll("[^a-zA-Z0-9._-]","_");return clean.length()>70?clean.substring(0,70):clean;}
   void deleteTree(File file){if(file.isDirectory()){File[] children=file.listFiles();if(children!=null)for(File child:children)deleteTree(child);}file.delete();}
 
@@ -538,6 +634,8 @@ public class MainActivity extends Activity {
       String lower=item.optString("fileName","").toLowerCase();
       if(item.optString("kind").equals("Dossier de contenu MUGEN"))b.setNegativeButton("Analyser dossier",(d,w)->scanMugenFolder(Uri.parse(uri)));
       else if(lower.endsWith(".zip"))b.setNegativeButton("Extraire ZIP",(d,w)->extractZip(Uri.parse(uri),selectedItem.optString("fileName","archive.zip"),id));
+      else if(lower.endsWith(".7z"))b.setNegativeButton("Extraire 7Z",(d,w)->extractSevenZ(Uri.parse(uri),selectedItem.optString("fileName","archive.7z"),id));
+      else if(lower.endsWith(".rar"))b.setNegativeButton("Extraire RAR",(d,w)->extractRar(Uri.parse(uri),selectedItem.optString("fileName","archive.rar"),id));
       else if(lower.endsWith(".apk"))b.setNegativeButton("Installer l'APK",(d,w)->{
         try{Intent install=new Intent(Intent.ACTION_VIEW);install.setDataAndType(Uri.parse(uri),"application/vnd.android.package-archive");install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(install);}
         catch(Exception e){new AlertDialog.Builder(this).setMessage("Impossible d'ouvrir l'installateur Android. Vérifiez la compatibilité du fichier et les autorisations d'installation de cette application.").setPositiveButton("OK",null).show();}
