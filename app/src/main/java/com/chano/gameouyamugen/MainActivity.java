@@ -111,12 +111,18 @@ public class MainActivity extends Activity {
   void module(String m){
     module=m;boolean o=m.equals("ouya");base(o?"CHANO OUYA":"CHANO MUGEN");
     note(o?"Gestionnaire de jeux Android/OUYA : installe et lance les applications compatibles. Le prototype arcade CHANO reste disponible.":"Moteur IKEMEN GO natif intégré à CHANO : lance les jeux compatibles avec les ressources MUGEN, sans installer une deuxième application.");
-    button("JOUER — 1 JOUEUR",()->play(false));button("JOUER — 2 JOUEURS",()->play(true));
+    if(o){
+      button("JOUER — 1 JOUEUR",()->play(false));
+      button("JOUER — 2 JOUEURS",()->play(true));
+    }else{
+      note("VRAI MOTEUR DE COMBAT IKEMEN GO INTÉGRÉ. Les jeux MUGEN compatibles doivent être importés dans la bibliothèque puis transférés vers un dossier accessible au moteur. Les joueurs et les commandes se règlent dans le jeu chargé.");
+      button("⚔️  LANCER IKEMEN GO — COMBATTRE",this::ikemenMenu);
+      button("DÉMONSTRATION CHANO (ARCADE)",()->play(false));
+    }
     button("CONFIGURER LES MANETTES",this::controllerConfig);
     button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);
     button("BIBLIOTHÈQUE DE JEUX",this::library);
     if(o)button("JEUX ANDROID / OUYA INSTALLÉS",this::installedAndroidGames);
-    else button("LANCER LE MOTEUR MUGEN INTÉGRÉ (IKEMEN GO)",this::ikemenMenu);
     button("SAUVEGARDES ET STATISTIQUES",this::showStats);
     button("EXPORTER / RESTAURER CE MODULE",this::backupMenu);
     button("PARAMÈTRES GRAPHIQUES",this::graphics);button("PARAMÈTRES AUDIO",this::audio);
