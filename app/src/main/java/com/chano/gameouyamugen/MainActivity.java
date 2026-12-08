@@ -119,7 +119,8 @@ public class MainActivity extends Activity {
       button("⚔️  LANCER IKEMEN GO — COMBATTRE",this::ikemenMenu);
       button("DÉMONSTRATION CHANO (ARCADE)",()->play(false));
     }
-    button("CONFIGURER LES MANETTES",this::controllerConfig);
+    if(o)button("CONFIGURER LES MANETTES",this::controllerConfig);
+    else button("MANETTES ET COMMANDES IKEMEN",this::mugenControls);
     button("COMPATIBILITÉ DE L’APPAREIL",this::deviceInfo);
     button("BIBLIOTHÈQUE DE JEUX",this::library);
     if(o)button("JEUX ANDROID / OUYA INSTALLÉS",this::installedAndroidGames);
@@ -162,6 +163,10 @@ public class MainActivity extends Activity {
       .setNegativeButton("Annuler",null)
       .setPositiveButton("LANCER LE MOTEUR INTÉGRÉ",(d,w)->{try{startActivity(launch);}catch(Exception e){new AlertDialog.Builder(this).setTitle("Démarrage impossible").setMessage("Le moteur intégré n’a pas pu démarrer. Vérifie Android 13+, ARM64 et la compatibilité graphique du téléviseur.").setPositiveButton("OK",null).show();}})
       .show();
+  }
+  void mugenControls(){
+    String message="MANETTES USB / BLUETOOTH\\nConnecte une ou deux manettes avant de lancer IKEMEN GO. Le moteur reçoit les entrées physiques via SDL.\\n\\nCONFIGURATION DANS IKEMEN\\nOuvre les options du moteur puis la configuration des commandes (Input Config) pour attribuer les directions et les boutons aux joueurs 1 et 2. Les attributions de la mini-démo CHANO ne remplacent pas les réglages du moteur.\\n\\nMANETTE IPHONE / SAFARI\\nLa manette tactile CHANO utilise le réseau local. L’iPhone et la TV doivent être connectés au même Wi-Fi ou point d’accès. Garde Safari ouvert pendant le jeu.";
+    new AlertDialog.Builder(this).setTitle("Commandes du moteur MUGEN").setMessage(message).setPositiveButton("OK",null).show();
   }
   void controllerConfig(){
     String[] options={"Attribuer une manette au joueur 1","Attribuer une manette au joueur 2","Effacer les attributions","Voir les attributions"};
